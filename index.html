@@ -147,6 +147,45 @@ button.tile svg{width:28px;height:28px}
 .radar::before{content:"";position:absolute;inset:18%;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(51,225,255,.35),0 0 0 calc(min(44vh,240px)*.16) transparent}
 .radar::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(51,225,255,.55),transparent 25%);animation:spin 2.4s linear infinite}
 .code{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-family:"Russo One",sans-serif;font-size:clamp(40px,12vh,64px);letter-spacing:.12em;color:#fff;text-shadow:0 0 18px rgba(51,225,255,.9)}
+/* ---------- team room ---------- */
+#sRoom{display:flex;flex-direction:column;gap:12px}
+.rtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rtop>button{width:auto;padding:9px 16px}
+.rcode{display:flex;flex-direction:column;line-height:1}
+.rcode small{font-size:10px;letter-spacing:.16em;color:var(--dim)}
+.rcode b{font-family:"Russo One",sans-serif;font-weight:400;font-size:30px;letter-spacing:.14em;color:#fff;text-shadow:0 0 14px rgba(51,225,255,.7)}
+#roomMsg{font-size:13px}
+.rme{margin-left:auto;display:flex;gap:8px}
+.rme button{width:auto;padding:9px 14px;font-size:14px;display:flex;align-items:center;gap:8px}
+#bScan.need{box-shadow:0 0 0 2px var(--gold) inset;color:var(--gold)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.7)}
+.sw.none{border-style:dashed;opacity:.5}
+.sw.big{width:40px;height:40px}
+.teams{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:start}
+.tcol{--tc:#3d8bff;border-radius:14px;padding:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 24%,rgba(10,12,30,.8)),rgba(10,12,30,.75));border:1px solid color-mix(in srgb,var(--tc) 60%,transparent);box-shadow:inset 0 3px 0 var(--tc)}
+.tcol.red{--tc:#ff3d5a}
+.th{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 4px}
+.th b{font-family:"Russo One",sans-serif;font-weight:400;font-size:17px;letter-spacing:.06em;color:var(--tc)}
+.th span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.slot{display:flex;align-items:center;gap:10px;height:clamp(30px,8.5vh,40px);padding:0 10px;margin-top:6px;border-radius:9px;background:rgba(255,255,255,.06);font-size:14px}
+.slot.empty{background:none;border:1px dashed rgba(255,255,255,.18);color:var(--dim);font-size:12.5px}
+.slot .nm{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot small{color:var(--dim);font-size:12px;white-space:nowrap}
+.slot em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 6px;border-radius:4px;background:var(--tc);color:#fff}
+.vs{align-self:center;font-family:"Russo One",sans-serif;font-size:26px;color:#fff;text-shadow:3px 0 rgba(255,61,90,.8),-3px 0 rgba(61,139,255,.8)}
+.rbot{display:flex;align-items:center;gap:14px}
+.rbot p{flex:1;font-size:14px}
+.rbot button.play{width:auto;min-width:260px;padding:14px 26px;font-size:22px}
+.scanbox{position:fixed;inset:0;z-index:6;background:rgba(4,6,16,.88);display:flex;align-items:center;justify-content:center;padding:16px}
+.scancard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;width:min(760px,96vw)}
+.scanview{position:relative;height:min(78vh,330px);aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#000}
+.scanview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.guide{position:absolute;left:22%;right:22%;top:48%;bottom:6%;border:2px dashed rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.scancard .row button{width:auto;flex:1}
+/* arena team bits */
+.score .sb{color:#3d8bff}.score .sr{color:#ff3d5a}
+.feed{display:flex;flex-direction:column;gap:3px;align-items:flex-end;font-size:12.5px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.feed div{background:rgba(0,0,0,.28);padding:2px 8px;border-radius:5px;white-space:nowrap}
 /* arena */
 #sArena{position:fixed;inset:0}
 #sArena .tl{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));display:flex;gap:12px;align-items:center}
@@ -317,10 +356,32 @@ button.tile svg{width:28px;height:28px}
   </div>
 </section>
 
-<!-- Waiting -->
-<section class="screen split" id="sWait" hidden>
-  <div class="radar"><div class="code" id="codeShow">----</div></div>
-  <div class="col"><h2>Room ready</h2><p style="font-size:16px">Tell your friend this code. They tap <b style="color:var(--ink)">Play with friend</b>, then <b style="color:var(--ink)">Join</b>.</p><p id="waitMsg">Waiting for friend to join…</p><button id="bCancel" class="ghost">Cancel</button></div>
+<!-- Room: Blue vs Red -->
+<section class="screen" id="sRoom" hidden>
+  <div class="rtop">
+    <button id="bRoomLeave" class="ghost">Leave</button>
+    <div class="rcode"><small>ROOM CODE</small><b id="roomCode">----</b></div>
+    <p id="roomMsg"></p>
+    <div class="rme"><button id="bScan" class="ghost"><i class="sw" id="mySw"></i>Scan outfit</button><button id="bSwitch" class="ghost">Switch team</button></div>
+  </div>
+  <div class="teams">
+    <div class="tcol blue"><div class="th"><b>BLUE TEAM</b><span id="cnt_blue">0/4</span></div><div id="slots_blue"></div></div>
+    <div class="vs">VS</div>
+    <div class="tcol red"><div class="th"><b>RED TEAM</b><span id="cnt_red">0/4</span></div><div id="slots_red"></div></div>
+  </div>
+  <div class="rbot"><p id="roomHint"></p><button id="bStart" class="play" hidden>START MATCH</button></div>
+  <div class="scanbox" id="scanBox" hidden>
+    <div class="scancard">
+      <div class="scanview"><video id="scanVid" playsinline muted autoplay></video><div class="guide"></div></div>
+      <div class="col">
+        <h2>Scan your outfit</h2>
+        <p id="scanMsg"></p>
+        <p>With 3 or more players, the game tells people apart by their top. Wear something different from your teammates.</p>
+        <div class="row" style="align-items:center"><i class="sw big" id="scanSw"></i><button id="bScanGo">Scan</button></div>
+        <button id="bScanCancel" class="ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
 </section>
 
 <!-- Arena -->
@@ -328,8 +389,8 @@ button.tile svg{width:28px;height:28px}
   <div class="scope" id="scope"><svg viewBox="0 0 100 100" fill="none" stroke="#000" stroke-width=".3"><path d="M0 50h40M60 50h40M50 0v40M50 60v40"/><path d="M42 49v2M38 49v2M58 49v2M62 49v2M49 58h2M49 62h2M49 66h2"/><circle cx="50" cy="50" r=".8" fill="#ff3d6e" stroke="none"/></svg></div>
   <div class="shield" id="shieldFx"></div>
   <div class="tl"><button class="hbtn" id="bPause" aria-label="Pause"><svg viewBox="0 0 14 14" fill="#fff"><rect x="2" y="1" width="3.4" height="12" rx="1"/><rect x="8.6" y="1" width="3.4" height="12" rx="1"/></svg></button><span class="timer" id="timer">00:00</span></div>
-  <div class="tc"><div class="score" id="score">0–0<small id="earnTxt">+0</small></div></div>
-  <div class="tr2"><div class="lbl" id="foeName">Friend</div><div class="bar"><i id="foeHp"></i></div></div>
+  <div class="tc"><div class="score" id="score"><span>0–0</span><small id="earnTxt">+0</small></div></div>
+  <div class="tr2"><div class="feed" id="feed"></div></div>
   <div class="hpw"><span id="hpNum">200</span><div class="vbar"><i id="hpFill"></i><i class="sh" id="shFill" style="height:0"></i></div></div>
   <div class="amw" id="amw"><div><b id="ammoNum">12</b><small id="ammoMax">/12</small></div><div class="vbar"><i id="ammoFill"></i></div></div>
   <div class="cross" id="cross"><svg viewBox="0 0 34 34" stroke-width="2" stroke-linecap="round"><path d="M17 3v7M17 24v7M3 17h7M24 17h7"/><circle cx="17" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg></div>
@@ -475,7 +536,7 @@ function renderHome(){
   $('hXp').style.width=((P.xp-a)/(b-a)*100)+'%';$('hXpTxt').textContent=(b-P.xp).toLocaleString()+' XP to level '+(l+1);
   const hs=$('hStats');hs.innerHTML='';for(const [v,l2] of [[P.kills,'Kills'],[P.wins,'Wins'],[P.matches,'Matches'],[P.owned.length+'/'+Object.keys(GUNS).length,'Weapons']]){const d=document.createElement('div'),b2=document.createElement('b'),sp=document.createElement('span');b2.textContent=v;sp.textContent=l2;d.append(b2,sp);hs.appendChild(d)}
 }
-function show(id){for(const s of ['sBoot','sAuth','sHome','sShop','sBoard','sLobby','sWait','sArena'])$(s).hidden=s!==id;video.hidden=$('fx').hidden=$('gl').hidden=id!=='sArena';$('menuBg').hidden=id==='sArena';if(id==='sHome')startShow()}
+function show(id){for(const s of ['sBoot','sAuth','sHome','sShop','sBoard','sLobby','sRoom','sArena'])$(s).hidden=s!==id;video.hidden=$('fx').hidden=$('gl').hidden=id!=='sArena';$('menuBg').hidden=id==='sArena';if(id==='sHome')startShow()}
 /* ---------- home: weapon showcase ---------- */
 let SR=null,SS=null,SC=null,SG=null,showOn=false,showKey='';
 function startShow(){
@@ -832,48 +893,187 @@ async function ensureReady(){
 }
 $('loadBack').onclick=()=>{$('loading').hidden=true};
 
-/* ================= lobby / network ================= */
-let mode='phone',peer=null,conn=null;
+/* ================= lobby / network (host relays to everyone, up to 4 v 4) ================= */
+let mode='phone',peer=null,hostConn=null,isHost=false,myId='',ROS={},conns={},roomStarted=false,score={blue:0,red:0},goal=5,lastHitBy=null,feed=[];
+const TEAM_MAX=4,TCOL={blue:'#3d8bff',red:'#ff3d5a'};
 function setMode(m){mode=m;$('mPhone').classList.toggle('sel',m==='phone');$('mAny').classList.toggle('sel',m==='any');
-  $('modeTip').textContent=m==='phone'?'Hits count only when the AI sees a phone in that person\'s hands. Bystanders are safe.':'Anyone in your crosshair can be hit. Easier, but bystanders count too.'}
+  $('modeTip').textContent=m==='phone'?'Hits count only on people the AI has seen holding a phone (remembered for 10 s). Bystanders are safe.':'Anyone in your crosshair can be hit. Most reliable, but bystanders count too.'}
 setMode('phone');
 $('mPhone').onclick=()=>setMode('phone');$('mAny').onclick=()=>setMode('any');
 $('bOnline').onclick=async()=>{if(await ensureReady()){$('lobbyErr').textContent='';show('sLobby')}};
-$('bPractice').onclick=async()=>{if(await ensureReady())startGame(true,'DUMMY')};
+$('bPractice').onclick=async()=>{if(await ensureReady())startGame(true)};
 $('bLobbyBack').onclick=()=>{renderHome();show('sHome')};
-function send(m){if(conn&&conn.open)conn.send(m)}
-function wire(c){conn=c;c.on('open',()=>send({t:'hi',name:P.name,lvl:lvlOf(P.xp)}));c.on('data',onMsg);c.on('close',()=>{if(S.on&&!S.practice&&!S.ended)endMatch('Disconnected','Your friend left the game.',false)})}
+const players=()=>Object.values(ROS),teamOf=id=>ROS[id]&&ROS[id].team,count=t=>players().filter(p=>p.team===t).length;
+const nameOf=id=>ROS[id]?ROS[id].name:'Player';
+function cleanSig(a){return Array.isArray(a)&&a.length===16?a.map(v=>Math.max(0,Math.min(1,+v||0))):null}
+function cleanCol(c){return /^#[0-9a-f]{6}$/i.test(c||'')?c:''}
+// ---- messaging ----
+function send(m){if(isHost)hostRecv(m,myId);else if(hostConn&&hostConn.open)hostConn.send(m)}
+function toAll(m){for(const id in conns){try{conns[id].open&&conns[id].send(m)}catch(e){}}clientRecv(m)}
+function toOne(id,m){if(id===myId)clientRecv(m);else if(conns[id]&&conns[id].open)conns[id].send(m)}
+const lobbyMsg=()=>({t:'lobby',ros:ROS,host:myId,started:roomStarted});
+function hostRecv(m,from){
+  if(!m||typeof m!=='object')return;const me=ROS[from];
+  if(m.t==='join'){
+    if(roomStarted){toOne(from,{t:'reject',why:'The match already started. Wait for the next round.'});return}
+    if(players().length>=TEAM_MAX*2){toOne(from,{t:'reject',why:'The room is full (4 v 4).'});return}
+    const team=count('blue')<=count('red')?'blue':'red';
+    ROS[from]={id:from,name:String(m.name||'PLAYER').slice(0,10),lvl:Math.max(1,Math.min(99,Math.floor(+m.lvl)||1)),team,sig:cleanSig(m.sig),col:cleanCol(m.col),kills:0,deaths:0,hp:MAXHP,dead:false};
+    toAll(lobbyMsg());return;
+  }
+  if(!me)return;
+  if(m.t==='team'&&!roomStarted&&(m.team==='blue'||m.team==='red')&&me.team!==m.team&&count(m.team)<TEAM_MAX){me.team=m.team;toAll(lobbyMsg())}
+  else if(m.t==='sig'){me.sig=cleanSig(m.sig);me.col=cleanCol(m.col);toAll(lobbyMsg())}
+  else if(m.t==='hit'&&roomStarted){const v=ROS[m.to];if(v&&!v.dead&&v.team!==me.team)toOne(m.to,{t:'hit',from,dmg:Math.max(0,Math.min(200,Math.round(+m.dmg)||0)),head:!!m.head})}
+  else if(m.t==='flash'&&roomStarted){const v=ROS[m.to];if(v&&v.team!==me.team)toOne(m.to,{t:'flash',from})}
+  else if(m.t==='hp'){me.hp=Math.max(0,Math.min(MAXHP,+m.hp||0));toAll({t:'hp',id:from,hp:me.hp})}
+  else if(m.t==='dead'&&roomStarted&&!me.dead){
+    me.dead=true;me.deaths++;const k=ROS[m.by]&&ROS[m.by].team!==me.team?m.by:null;
+    if(k){ROS[k].kills++;score[ROS[k].team]++}
+    toAll({t:'kill',k,v:from,score});
+    const win=score.blue>=goal?'blue':score.red>=goal?'red':null;if(win)endRoom(win);
+  }
+  else if(m.t==='alive'){me.dead=false;me.hp=MAXHP;toAll({t:'hp',id:from,hp:MAXHP,alive:1})}
+}
+function endRoom(win){roomStarted=false;toAll({t:'end',win,score});toAll(lobbyMsg())}
+function hostStart(){
+  if(!isHost||count('blue')<1||count('red')<1)return;
+  score={blue:0,red:0};goal=5*Math.max(count('blue'),count('red'));
+  for(const p of players())Object.assign(p,{kills:0,deaths:0,hp:MAXHP,dead:false});
+  roomStarted=true;toAll({t:'start',ros:ROS,goal});
+}
+function clientRecv(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='lobby'){ROS=m.ros||{};roomStarted=!!m.started;if(!S.on||S.ended)renderRoom()}
+  else if(m.t==='reject'){$('lobbyErr').textContent=String(m.why||'Could not join.');dropNet();show('sLobby')}
+  else if(m.t==='start'){ROS=m.ros;goal=+m.goal||5;score={blue:0,red:0};feed=[];if(S.on)leaveArena();startGame(false)}
+  else if(m.t==='hit'){lastHitBy=m.from;takeHit(Math.max(0,Math.min(200,+m.dmg||0)),!!m.head)}
+  else if(m.t==='flash')blind();
+  else if(m.t==='hp'){const p=ROS[m.id];if(p){p.hp=+m.hp||0;if(m.alive)p.dead=false}hud()}
+  else if(m.t==='kill'){
+    const v=ROS[m.v],k=ROS[m.k];if(v){v.dead=true;v.deaths++}if(k)k.kills++;score=m.score||score;
+    addFeed(k?k.name:'',k?k.team:'',v?v.name:'?',v?v.team:'');
+    if(m.k===myId)onKill(m.v);hud();
+  }
+  else if(m.t==='end'){
+    if(!S.on)return;const mine=teamOf(myId),won=mine===m.win;if(won)earn('win');
+    endMatch(won?'VICTORY':'DEFEAT',(m.win==='blue'?'Blue':'Red')+' team wins '+(m.score?Math.max(m.score.blue,m.score.red)+'–'+Math.min(m.score.blue,m.score.red):''),true);
+  }
+}
+function onKill(vid){
+  S.kills++;S.streak++;earn('kill');beep(880,.25,'square');
+  let extra='';if(S.streak>=2){const b=25*(S.streak-1);P.coins+=b;S.earnC+=b;save();extra='  +'+b+' streak';banner(STREAK[Math.min(S.streak,5)])}
+  toast(nameOf(vid)+' eliminated!  +'+PAY.online.kill[0]+extra);hud();
+}
+function addFeed(k,kt,v,vt){feed.unshift({k,kt,v,vt,t:performance.now()});feed=feed.slice(0,4);renderFeed()}
+function renderFeed(){
+  const el=$('feed');if(!el)return;el.textContent='';const now=performance.now();
+  for(const f of feed){if(now-f.t>6000)continue;const d=document.createElement('div'),a=document.createElement('b'),b=document.createElement('b');
+    a.textContent=f.k||'—';a.style.color=TCOL[f.kt]||'#fff';b.textContent=f.v;b.style.color=TCOL[f.vt]||'#fff';d.append(a,'  ✕  ',b);el.appendChild(d)}
+}
+setInterval(()=>{if(S.on&&feed.length)renderFeed()},1000);
+// ---- connections ----
+function hostWire(c){
+  c.on('data',m=>hostRecv(m,c.peer));
+  c.on('open',()=>{conns[c.peer]=c});
+  c.on('close',()=>{delete conns[c.peer];const p=ROS[c.peer];if(!p)return;delete ROS[c.peer];
+    if(roomStarted){addFeed('','',p.name+' left',p.team);if(count('blue')<1||count('red')<1)endRoom(count('blue')?'blue':'red')}
+    toAll(lobbyMsg())});
+}
 $('bHost').onclick=()=>{
-  const code=String(1000+Math.floor(Math.random()*9000));$('codeShow').textContent=code;$('waitMsg').textContent='Connecting…';show('sWait');
+  dropNet();const code=String(1000+Math.floor(Math.random()*9000));isHost=true;ROS={};roomStarted=false;
+  $('roomCode').textContent=code;$('roomMsg').textContent='Opening room…';renderRoom();show('sRoom');
   peer=new Peer('lighttag-'+code);
-  peer.on('open',()=>{$('waitMsg').textContent='Waiting for friend to join…'});
-  peer.on('connection',c=>{if(conn){c.close();return}wire(c)});
-  peer.on('error',e=>{$('waitMsg').textContent=e.type==='unavailable-id'?'Code taken. Tap Cancel and try again.':'Network error: '+e.type});
+  peer.on('open',id=>{myId=id;hostRecv({t:'join',name:P.name,lvl:lvlOf(P.xp),sig:MY.sig,col:MY.col},myId);$('roomMsg').textContent=''});
+  peer.on('connection',c=>{if(Object.keys(conns).length>=TEAM_MAX*2-1){c.on('open',()=>{c.send({t:'reject',why:'The room is full (4 v 4).'});setTimeout(()=>c.close(),300)});return}hostWire(c)});
+  peer.on('error',e=>{$('roomMsg').textContent=e.type==='unavailable-id'?'That code is taken. Leave and create the room again.':'Network error: '+e.type});
 };
 $('bJoin').onclick=()=>{
   const code=$('joinCode').value.trim();if(!/^\d{4}$/.test(code)){$('lobbyErr').textContent='Enter the 4-digit code.';return}
-  $('lobbyErr').textContent='Connecting…';peer=new Peer();
-  peer.on('open',()=>wire(peer.connect('lighttag-'+code,{reliable:true})));
+  dropNet();isHost=false;ROS={};$('lobbyErr').textContent='Connecting…';peer=new Peer();
+  peer.on('open',id=>{myId=id;const c=peer.connect('lighttag-'+code,{reliable:true});hostConn=c;
+    c.on('open',()=>{$('roomCode').textContent=code;$('lobbyErr').textContent='';c.send({t:'join',name:P.name,lvl:lvlOf(P.xp),sig:MY.sig,col:MY.col});renderRoom();show('sRoom')});
+    c.on('data',clientRecv);
+    c.on('close',()=>{if(S.on&&!S.practice&&!S.ended)endMatch('HOST LEFT','The room closed.',false);else if(!$('sRoom').hidden){$('lobbyErr').textContent='The host closed the room.';show('sLobby')}hostConn=null});
+  });
   peer.on('error',e=>{$('lobbyErr').textContent=e.type==='peer-unavailable'?'Room not found. Check the code.':'Network error: '+e.type});
 };
-function dropNet(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}peer=null;conn=null}
-$('bCancel').onclick=()=>{dropNet();show('sLobby')};
-function onMsg(m){
-  if(!m||typeof m!=='object')return;
-  if(m.t==='hi')startGame(false,String(m.name||'Friend').slice(0,10)+' · Lv '+(Math.floor(+m.lvl)||1));
-  else if(m.t==='hit')takeHit(Math.max(0,Math.min(200,Math.round(+m.dmg)||0)),!!m.head);
-  else if(m.t==='flash')blind();
-  else if(m.t==='hp'){S.foeHp=Math.max(0,Math.min(MAXHP,+m.hp||0));hud()}
-  else if(m.t==='dead')onKill();
-  else if(m.t==='alive'){S.foeDead=false;S.foeHp=MAXHP;hud()}
-  else if(m.t==='again')resetMatch();
+function dropNet(){try{hostConn&&hostConn.close()}catch(e){}for(const id in conns){try{conns[id].close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns={};ROS={};isHost=false;roomStarted=false}
+$('bRoomLeave').onclick=()=>{dropNet();show('sLobby')};
+$('bSwitch').onclick=()=>{const t=teamOf(myId);if(t)send({t:'team',team:t==='blue'?'red':'blue'})};
+$('bStart').onclick=hostStart;
+function renderRoom(){
+  for(const t of ['blue','red']){
+    const box=$('slots_'+t);box.textContent='';const list=players().filter(p=>p.team===t);
+    $('cnt_'+t).textContent=list.length+'/'+TEAM_MAX;
+    for(let i=0;i<TEAM_MAX;i++){const p=list[i],d=document.createElement('div');d.className='slot'+(p?'':' empty');
+      if(p){const sw=document.createElement('i');sw.className='sw';sw.style.background=p.col||'transparent';if(!p.col)sw.classList.add('none');
+        const n=document.createElement('span');n.className='nm';n.textContent=p.name;const l=document.createElement('small');l.textContent='Lv '+p.lvl;d.append(sw,n,l);
+        if(p.id===myId){const y=document.createElement('em');y.textContent='YOU';d.appendChild(y)}}
+      else d.textContent='Open slot';
+      box.appendChild(d)}
+  }
+  const ok=count('blue')>=1&&count('red')>=1;
+  $('bStart').hidden=!isHost;$('bStart').disabled=!ok;
+  $('roomHint').textContent=isHost?(ok?'Ready: '+count('blue')+' v '+count('red')+'. First team to '+5*Math.max(count('blue'),count('red'))+' kills wins.':'Need at least 1 player on each team. Tap Switch team or wait for friends.'):'Waiting for the host to start…';
+  const me=ROS[myId];$('mySw').style.background=MY.col||'transparent';$('bScan').classList.toggle('need',!MY.sig);
+  $('bSwitch').disabled=!me||roomStarted;
 }
-function onKill(){
-  S.foeDead=true;S.foeHp=0;S.kills++;S.streak++;earn('kill');beep(880,.25,'square');
-  let extra='';if(S.streak>=2){const b=25*(S.streak-1);P.coins+=b;S.earnC+=b;save();extra='  +'+b+' streak';banner(STREAK[Math.min(S.streak,5)])}
-  toast(S.foeName.split(' ·')[0]+' eliminated!  +'+PAY.online.kill[0]+extra);hud();
-  if(S.kills>=WIN){earn('win');endMatch('YOU WIN','You won '+S.kills+'–'+S.deaths,true)}
+// ---- outfit scan: tells players apart when there are 3 or more ----
+const MY={sig:null,col:''};try{const o=JSON.parse(LS.get('lighttag-outfit')||'null');if(o){MY.sig=cleanSig(o.sig);MY.col=cleanCol(o.col)}}catch(e){}
+function sigOf(ctx,x,y,w,h){
+  x=Math.max(0,x|0);y=Math.max(0,y|0);w=Math.max(4,w|0);h=Math.max(4,h|0);
+  const d=ctx.getImageData(x,y,w,h).data,v=new Array(16).fill(0);let r=0,g=0,b=0,n=0;
+  for(let i=0;i<d.length;i+=16){const R=d[i]/255,G=d[i+1]/255,B=d[i+2]/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B),s=mx?(mx-mn)/mx:0;r+=d[i];g+=d[i+1];b+=d[i+2];n++;
+    if(s>.25&&mx>.18){let hh=0;const dd=mx-mn;if(mx===R)hh=((G-B)/dd)%6;else if(mx===G)hh=(B-R)/dd+2;else hh=(R-G)/dd+4;hh=(hh*60+360)%360;v[Math.floor(hh/30)%12]+=1}
+    else v[12+(mx<.25?0:mx<.55?1:mx<.8?2:3)]+=1}
+  const t=v.reduce((a,c)=>a+c,0)||1,hex=c=>('0'+Math.round(c/n).toString(16)).slice(-2);
+  return {sig:v.map(c=>c/t),col:n?'#'+hex(r)+hex(g)+hex(b):''};
 }
+const simSig=(a,b)=>a&&b?a.reduce((s,v,i)=>s+Math.min(v,b[i]),0):.3;
+function trackSig(t){
+  try{
+    const W=aiCv.width,H=aiCv.height;let x0,x1,y0,y1;
+    const L=i=>t.lm&&t.lm[i].v>.4?t.lm[i]:null,ls=L(11),rs=L(12),lh=L(23),rh=L(24);
+    if(ls&&rs){x0=Math.min(ls.x,rs.x);x1=Math.max(ls.x,rs.x);y0=Math.min(ls.y,rs.y);y1=lh&&rh?Math.max(lh.y,rh.y):y0+(x1-x0)*1.3;const m=(x1-x0)*.18;x0+=m;x1-=m;y0+=(y1-y0)*.12}
+    else{const [x,y,w,h]=t.box;x0=x+w*.3;x1=x+w*.7;y0=y+h*.25;y1=y+h*.5}
+    return sigOf(aiCx,x0*W,y0*H,(x1-x0)*W,(y1-y0)*H).sig;
+  }catch(e){return null}
+}
+function pickVictim(t){
+  const me=ROS[myId];if(!me)return null;
+  const others=players().filter(p=>p.id!==myId&&!p.dead),foes=others.filter(p=>p.team!==me.team),mates=others.filter(p=>p.team===me.team);
+  if(!foes.length)return null;if(foes.length===1&&!mates.length)return foes[0];
+  const s=trackSig(t),best=l=>l.reduce((b,p)=>{const v=simSig(s,p.sig);return !b||v>b.v?{p,v}:b},null),bf=best(foes),bm=mates.length?best(mates):null;
+  if(bm&&s&&bm.p.sig&&bm.v>bf.v+.12)return {friendly:bm.p};
+  return bf.p;
+}
+let scanStream=null;
+$('bScan').onclick=async()=>{
+  const box=$('scanBox'),v=$('scanVid'),msg=$('scanMsg');box.hidden=false;msg.textContent='Opening front camera…';$('bScanGo').disabled=true;
+  try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop());camOk=false;
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});v.srcObject=scanStream;await v.play();
+    msg.textContent='Hold the phone at arm\'s length so your shirt fills the box, then tap Scan.';$('bScanGo').disabled=false}
+  catch(e){msg.textContent='Could not open the front camera.'}
+};
+async function closeScan(){
+  $('scanBox').hidden=true;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;
+  try{await openBestCamera();camOk=true}catch(e){}
+}
+$('bScanCancel').onclick=closeScan;
+$('bScanGo').onclick=async()=>{
+  const v=$('scanVid'),msg=$('scanMsg');let n=3;$('bScanGo').disabled=true;
+  const tick=()=>new Promise(r=>setTimeout(r,700));while(n){msg.textContent='Hold still… '+n;n--;await tick()}
+  const c=document.createElement('canvas'),k=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);
+  let rect=[c.width*.3,c.height*.55,c.width*.4,c.height*.35];
+  try{if(det.pose){detTs+=1000;const r=det.pose.detectForVideo(c,detTs),lm=r.landmarks&&r.landmarks[0];
+    if(lm&&lm[11].visibility>.4&&lm[12].visibility>.4){const a=Math.min(lm[11].x,lm[12].x),b=Math.max(lm[11].x,lm[12].x),y=Math.max(lm[11].y,lm[12].y),m=(b-a)*.15;
+      rect=[(a+m)*c.width,(y+.03)*c.height,(b-a-2*m)*c.width,Math.min(.95-y,(b-a)*1.1)*c.height]}}}catch(e){}
+  const o=sigOf(x,...rect);MY.sig=o.sig;MY.col=o.col;LS.set('lighttag-outfit',JSON.stringify(MY));
+  msg.textContent='Saved. Your outfit colour:';$('scanSw').style.background=MY.col;send({t:'sig',sig:MY.sig,col:MY.col});
+  setTimeout(()=>{closeScan();renderRoom()},900);
+};
 
 /* ================= 3D scene ================= */
 let R=null,scene=null,cam3=null,VM=null,nades=[],crate=null,LIT=null,shells=[],smokes=[],sparks=[];
@@ -970,15 +1170,15 @@ addEventListener('devicemotion',e=>{
 /* ================= match state ================= */
 const S={on:false};
 let tracks=[],phones=[],lastDet=0,firing=false,pops=[],booms=[],last=0,Z=1,nextCrate=0;
-function startGame(practice,foe){
+function startGame(practice){
   if(S.on)return;
   init3D();
-  Object.assign(S,{on:true,practice,foeName:foe,earnC:0,earnX:0,start:performance.now(),paid:0,gun:'pistol'});
+  Object.assign(S,{on:true,practice:!!practice,earnC:0,earnX:0,start:performance.now(),paid:0,gun:'pistol'});
   resetMatch();show('sArena');P.matches++;save();
   equip(P.owned[0]);nextCrate=performance.now()+25000;startDetect();last=performance.now();requestAnimationFrame(frame);
 }
 function resetMatch(){
-  Object.assign(S,{hp:MAXHP,shield:0,shieldUntil:0,foeHp:MAXHP,kills:0,deaths:0,streak:0,dead:false,foeDead:false,ended:false,paused:false,reloading:0,ads:false,kick:0,kickYaw:0,heat:0,lastShot:0,mag:{}});
+  Object.assign(S,{hp:MAXHP,shield:0,shieldUntil:0,kills:0,deaths:0,streak:0,dead:false,ended:false,paused:false,reloading:0,ads:false,kick:0,kickYaw:0,heat:0,lastShot:0,mag:{}});
   for(const k in GUNS)S.mag[k]=GUNS[k].mag;
   $('over').hidden=true;hud();
 }
@@ -988,7 +1188,7 @@ function earn(kind){
   if(kind==='kill')P.kills++;if(kind==='win')P.wins++;if(kind==='min')P.mins++;
   save();const after=lvlOf(P.xp);
   if(after>before){const un=Object.values(GUNS).filter(g=>g.lvl===after).map(g=>g.n);banner('LEVEL '+after);if(un.length)setTimeout(()=>toast(un.join(', ')+' unlocked in the Shop'),1200)}
-  $('earnTxt').textContent='+'+S.earnC;
+  hud();
 }
 function hud(){
   if(!S.on)return;
@@ -997,8 +1197,9 @@ function hud(){
   $('hpNum').textContent=S.hp+(S.shield?' +'+S.shield:'');
   $('ammoNum').textContent=S.reloading?'–':m;$('ammoMax').textContent='/'+G.mag;$('ammoFill').style.height=(S.reloading?0:m/G.mag*100)+'%';
   $('amw').classList.toggle('low',low);const la=$('lowAmmo');la.hidden=!(low||S.reloading)||S.dead||S.ended;la.textContent=S.reloading?'RELOADING':m?'LOW AMMO':'NO AMMO';
-  $('foeName').textContent=S.foeName;$('foeHp').style.width=(S.practice?100:S.foeHp/MAXHP*100)+'%';
-  $('score').firstChild.nodeValue=S.practice?'Practice ':S.kills+'–'+S.deaths;
+  const sc=$('score');if(S.practice)sc.firstChild.textContent='Practice';
+  else{const t=sc.firstChild;t.textContent='';const a=document.createElement('span'),b=document.createElement('span');a.className='sb';b.className='sr';a.textContent=score.blue;b.textContent=score.red;t.append(a,'  –  ',b)}
+  $('earnTxt').textContent=(S.practice?'':'First to '+goal+'  ·  ')+'+'+S.earnC;
   $('nFrag').textContent=P.nades.frag;$('nFlash').textContent=P.nades.flash;$('nShield').textContent=P.nades.shield;
   const off=S.dead||S.ended;for(const b of ['bFire','bReload','bAim','bWeap'])$(b).disabled=off;
   $('gFrag').disabled=off||!P.nades.frag;$('gFlash').disabled=off||!P.nades.flash;$('gShield').disabled=off||!P.nades.shield;
@@ -1008,6 +1209,7 @@ function hud(){
 /* ================= detection + tracking ================= */
 // targets live in video-normalised coordinates (0..1). Each track: {box:[x,y,w,h], lm:[{x,y,v}]|null, armed, vx, vy, t, seen}
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const ARMED_MS=10000;let lastArmed=0,lastLock=null;
 let detBusy=false,detTs=0,lastObj=0,objPeople=[],detCost=0,skip=false;
 function startDetect(){
   const tick=()=>{if(!S.on)return;runDetect();schedule()};
@@ -1072,8 +1274,11 @@ function updateTracks(found,now){
   }
   for(const t of tracks)if(!t.used&&now-t.t<250)next.push(t);
   for(const t of next){
-    delete t.used;const [x,y,w,h]=t.box,mx=w*.25,my=h*.15;
-    t.armed=mode==='any'||S.practice||phones.some(f=>f.x>x-mx&&f.x<x+w+mx&&f.y>y-my&&f.y<y+h+my);
+    delete t.used;const [x,y,w,h]=t.box,mx=w*.3,my=h*.2;
+    if(phones.some(f=>f.x>x-mx&&f.x<x+w+mx&&f.y>y-my&&f.y<y+h+my)){t.armedUntil=now+ARMED_MS;lastArmed=now}
+    // a person who just reappeared is very likely the same player
+    if(!t.armedUntil&&now-lastArmed<4000&&next.length<=2)t.armedUntil=lastArmed+4000;
+    t.armed=mode==='any'||S.practice||now<(t.armedUntil||0);
   }
   tracks=next;lastDet=now;
 }
@@ -1083,7 +1288,7 @@ function mapper(t){
   const lead=Math.min(120,performance.now()-t.t+35),dx=t.vx*lead,dy=t.vy*lead;
   return (nx,ny)=>[((nx+dx)*vw*k+ox-W/2)*Z+W/2,((ny+dy)*vh*k+oy-H/2)*Z+H/2];
 }
-const fresh=()=>performance.now()-lastDet<500;
+const fresh=()=>performance.now()-lastDet<900;
 function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/l));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
 function inPoly(px,py,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if(yi>py!==yj>py&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c}return c}
 // returns {t, part:'head'|'body'|'limb', mult, rect}
@@ -1092,7 +1297,8 @@ function hitTest(px,py){
   const rank=h=>(h.t.armed?10:0)+(h.part==='head'?3:h.part==='body'?2:1);
   for(const t of tracks){
     const map=mapper(t),[bx,by]=map(t.box[0],t.box[1]),[bx2,by2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]),rect=[bx,by,bx2-bx,by2-by];
-    if(px<bx||px>bx2||py<by||py>by2)continue;
+    const pad=innerWidth*(adsT>.5?.012:.028);
+    if(px<bx-pad||px>bx2+pad||py<by-pad||py>by2+pad)continue;
     let hit=null;
     if(t.lm){
       const L=i=>t.lm[i].v>.35?map(t.lm[i].x,t.lm[i].y):null,ls=L(11),rs=L(12),lh=L(23),rh=L(24);
@@ -1105,7 +1311,8 @@ function hitTest(px,py){
         if(inPoly(px,py,poly.map(p=>[cx+(p[0]-cx)*1.15,cy+(p[1]-cy)*1.1])))hit={part:'body',mult:1};
       }
       if(!hit)for(let i=0;i<BONES.length;i++){const [a,b]=BONES[i];if(a===11&&b===12||a===23&&b===24||a===11&&b===23||a===12&&b===24)continue;const A=L(a),B=L(b);if(!A||!B)continue;
-        if(distSeg(px,py,A,B)<sw*(a>=23?.17:.13)+6){hit={part:'limb',mult:.7};break}}
+        if(distSeg(px,py,A,B)<sw*(a>=23?.22:.18)+10){hit={part:'limb',mult:.8};break}}
+      if(!hit)hit={part:'body',mult:.8};   // close to the person but between limbs: still counts
     }else hit=py<by+rect[3]*.17?{part:'head',mult:2}:{part:'body',mult:1};
     if(hit){hit.t=t;hit.rect=rect;if(!best||rank(hit)>rank(best))best=hit}
   }
@@ -1113,7 +1320,7 @@ function hitTest(px,py){
 }
 function zoneTarget(){
   if(!fresh())return null;const W=innerWidth,H=innerHeight;
-  for(const t of tracks){if(!t.armed)continue;const map=mapper(t),[x,y]=map(t.box[0],t.box[1]),[x2,y2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]);if(x<W*.72&&x2>W*.28&&y<H*.82&&y2>H*.18)return {rect:[x,y,x2-x,y2-y]}}
+  for(const t of tracks){if(!t.armed)continue;const map=mapper(t),[x,y]=map(t.box[0],t.box[1]),[x2,y2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]);if(x<W*.72&&x2>W*.28&&y<H*.82&&y2>H*.18)return {t,rect:[x,y,x2-x,y2-y]}}
   return null;
 }
 
@@ -1132,11 +1339,14 @@ function shoot(){
   tracer={x:ix,y:iy,t:G.auto&&S.mag[S.gun]%3?0:.05};
   if(crate){crate.g.getWorldPosition(vA);const d=-vA.z;vA.project(cam3);const sx=(vA.x+1)/2*W,sy=(1-vA.y)/2*H,r=Math.max(26,H*.5/d);
     if(Math.hypot(sx-ix,sy-iy)<r){addSparks(ix,iy,true);openCrate(sx,sy);hud();return}}
-  const h=hitTest(ix,iy);
-  if(h&&h.t.armed&&!S.foeDead){
+  let h=hitTest(W/2,H/2);if(!h&&lastLock&&now-lastLock.t<250)h=lastLock.h;
+  if(h&&!h.t.armed){pop(ix,iy-30,'NO PHONE','#c9ced8');addSparks(ix,iy,false)}
+  else if(h&&h.t.armed){
+    const vic=S.practice?null:pickVictim(h.t);
+    if(!S.practice&&(!vic||vic.friendly)){pop(ix,iy-30,vic?'TEAMMATE':'NO TARGET','#8fd3ff');addSparks(ix,iy,false);if(S.mag[S.gun]<=0)setTimeout(reload,180);hud();return}
     let d=G.dmg;if(G.close&&h.rect[3]<H*.45)d=25;d=Math.round(d*h.mult);
-    addSparks(ix,iy,true);pop(ix+(Math.random()*30-15),iy-34,d,h.part==='head'?'#ffc83d':'#fff');hitMarker(h.part==='head');sfxHit(h.part==='head');
-    if(!S.practice)send({t:'hit',dmg:d,head:h.part==='head'});earn('hit');
+    addSparks(ix,iy,true);pop(ix+(Math.random()*30-15),iy-34,vic?d+'  '+vic.name:d,h.part==='head'?'#ffc83d':'#fff');hitMarker(h.part==='head');sfxHit(h.part==='head');
+    if(vic)send({t:'hit',to:vic.id,dmg:d,head:h.part==='head'});earn('hit');
   }else addSparks(ix,iy,false);
   if(S.mag[S.gun]<=0)setTimeout(reload,180);hud();
 }
@@ -1167,9 +1377,9 @@ function explode(n){
   booms.push({x,y,t:0,kind:n.kind});
   if(master){const t=actx.currentTime;if(n.kind==='frag'){thump(t,80,25,.8,1);noise(t,.9,'lowpass',900,.6,.8)}else{noise(t,.4,'highpass',2500,.6,.7);beep(3000,.6,'square',2500)}}
   try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
-  const z=zoneTarget();if(!z||S.foeDead)return;
-  if(n.kind==='frag'){pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,'80','#ff9d3d');hitMarker(false);if(!S.practice)send({t:'hit',dmg:80});earn('hit')}
-  else{pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,'BLINDED','#fff');if(!S.practice)send({t:'flash'})}
+  const z=zoneTarget();if(!z)return;const vic=S.practice?null:pickVictim(z.t);if(!S.practice&&(!vic||vic.friendly))return;
+  if(n.kind==='frag'){pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,vic?'80  '+vic.name:'80','#ff9d3d');hitMarker(false);if(vic)send({t:'hit',to:vic.id,dmg:80});earn('hit')}
+  else{pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,'BLINDED','#fff');if(vic)send({t:'flash',to:vic.id})}
 }
 function takeHit(d,head){
   if(S.dead||S.ended||!S.on)return;
@@ -1178,10 +1388,9 @@ function takeHit(d,head){
   if(d>0){const f=$('flash');f.className='flash hurt';requestAnimationFrame(()=>requestAnimationFrame(()=>f.className='flash'));sfxHurt();S.hurtKick=1;try{navigator.vibrate&&navigator.vibrate(head?[120,60,200]:180)}catch(e){}}
   send({t:'hp',hp:S.hp});
   if(S.hp<=0){
-    S.dead=true;S.deaths++;S.streak=0;S.ads=false;firing=false;send({t:'dead'});hud();
-    if(S.deaths>=WIN){endMatch('YOU LOSE',S.foeName.split(' ·')[0]+' won '+S.deaths+'–'+S.kills,true);return}
+    S.dead=true;S.deaths++;S.streak=0;S.ads=false;firing=false;send({t:'dead',by:lastHitBy});hud();
     let left=RESPAWN/1000;$('over').hidden=false;$('overBig').textContent='ELIMINATED';$('overEarn').textContent='';$('bAgain').hidden=$('bExit').hidden=true;
-    const tick=()=>{if(S.ended||!S.on)return;$('overMsg').textContent='Respawn in '+left+'…';if(left--<=0){$('over').hidden=true;S.dead=false;S.hp=MAXHP;for(const k in GUNS)S.mag[k]=GUNS[k].mag;send({t:'alive'});hud()}else setTimeout(tick,1000)};tick();
+    const tick=()=>{if(S.ended||!S.on)return;$('overMsg').textContent=(lastHitBy?'Eliminated by '+nameOf(lastHitBy)+'.  ':'')+'Respawn in '+left+'…';if(left--<=0){$('over').hidden=true;S.dead=false;S.hp=MAXHP;for(const k in GUNS)S.mag[k]=GUNS[k].mag;send({t:'alive'});hud()}else setTimeout(tick,1000)};tick();
   }
   hud();
 }
@@ -1189,8 +1398,9 @@ function blind(){const b=$('blind');b.style.transition='none';b.style.opacity=1;
 function endMatch(big,msg,canRematch){
   S.ended=true;firing=false;setPause(false);$('over').hidden=false;$('overBig').textContent=big;$('overMsg').textContent=msg;
   $('overEarn').textContent='+'+S.earnC.toLocaleString()+' coins   +'+S.earnX.toLocaleString()+' XP';
-  $('bAgain').hidden=!canRematch;$('bExit').hidden=false;save(true);hud();
+  $('bAgain').hidden=!canRematch||S.practice;$('bAgain').textContent='Back to room';$('bExit').textContent=S.practice?'Exit':'Leave room';$('bExit').hidden=false;save(true);hud();
 }
+function leaveArena(){S.on=false;S.ended=true;setPause(false);tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';$('over').hidden=true;save(true)}
 function leave(){S.on=false;S.ended=true;setPause(false);dropNet();tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';save(true);renderHome();show('sHome')}
 function setPause(on){
   S.paused=!!on;$('pause').hidden=!on;firing=false;
@@ -1201,7 +1411,7 @@ $('bResume').onclick=()=>setPause(false);
 $('bLeave').onclick=()=>{setPause(false);endMatch(S.practice?'PRACTICE OVER':'LEFT MATCH',S.practice?'Nice training.':'You left the match.',false)};
 for(const k of ['sound','flick','sway'])$('t_'+k).onchange=e=>{SET[k]=e.target.checked;LS.set('lighttag-settings',JSON.stringify(SET));if(k==='sound'&&master)master.gain.value=SET.sound?1:0;if(k==='sway'&&SET.sway)motionPerm()};
 $('bExit').onclick=leave;
-$('bAgain').onclick=()=>{send({t:'again'});resetMatch()};
+$('bAgain').onclick=()=>{leaveArena();if(peer){renderRoom();show('sRoom')}else{renderHome();show('sHome')}};
 const fireBtn=$('bFire');
 fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;fireBtn.classList.add('held');shoot()});
 for(const ev of ['pointerup','pointercancel','pointerleave'])fireBtn.addEventListener(ev,()=>{firing=false;fireBtn.classList.remove('held')});
@@ -1251,7 +1461,7 @@ function frame(now){
   // 2D overlay
   if(fx.width!==Math.round(W*dpr)){fx.width=W*dpr;fx.height=H*dpr}
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
-  const ok=fresh(),ht=ok?hitTest(W/2,H/2):null;
+  const ok=fresh(),ht=ok?hitTest(W/2,H/2):null;if(ht)lastLock={h:ht,t:now};
   $('cross').classList.toggle('lock',!!(ht&&ht.t.armed));
   $('cross').style.transform='scale('+(1+(S.heat||0)*.12)+')';
   if(tracer&&tracer.t>0&&VM&&!scoped){
