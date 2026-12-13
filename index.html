@@ -1121,7 +1121,7 @@ function equip(k){
 }
 function spawnCrate(){
   const g=new T.Group(),b=new T.Mesh(new T.BoxGeometry(.5,.36,.36),M.crate);g.add(b);
-  for(const x of [-.2,.2])g.add(Object.assign(new T.Mesh(new T.BoxGeometry(.04,.38,.38),M.gold),{position:new T.Vector3(x,0,0)}));
+  for(const x of [-.2,.2]){const band=new T.Mesh(new T.BoxGeometry(.04,.38,.38),M.gold);band.position.set(x,0,0);g.add(band)}
   const e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.52,.38,.38)),new T.LineBasicMaterial({color:0xffc83d}));g.add(e);
   g.position.set((Math.random()-.5)*2.6,Math.random()*.9-.1,-4-Math.random()*1.5);scene.add(g);
   crate={g,until:performance.now()+15000,y:g.position.y};toast('Supply crate! Shoot it');beep(1000,.15,'triangle',1600);
@@ -1500,7 +1500,7 @@ function frameBody(now){
   if(!S.ended){
     const m=Math.floor((now-S.start)/60000);if(m>S.paid){S.paid=m;earn('min');toast('+'+(S.practice?PAY.practice:PAY.online).min[0]+' coins for playing')}
     const s=Math.floor((now-S.start)/1000);$('timer').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-    if(!crate&&now>nextCrate){spawnCrate();nextCrate=now+35000+Math.random()*20000}
+    if(!crate&&now>nextCrate){nextCrate=now+35000+Math.random()*20000;try{spawnCrate()}catch(e){reportErr(e)}}
   }
   if(crate){crate.g.rotation.y+=dt*1.2;crate.g.rotation.x=Math.sin(now/700)*.2;crate.g.position.y=crate.y+Math.sin(now/500)*.08;if(now>crate.until){scene.remove(crate.g);crate=null}}
   adsT+=((S.ads?1:0)-adsT)*Math.min(1,dt*12);Z=1+(G.zoom-1)*adsT;video.style.transform=Z>1.001?`scale(${Z})`:'';
