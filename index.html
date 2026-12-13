@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#07070d">
+<meta name="theme-color" content="#060818">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Light Tag">
 <title>Light Tag</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Russo+One&display=swap" rel="stylesheet">
@@ -219,6 +226,8 @@ button.tile svg{width:28px;height:28px}
 .rbtn img{width:58px;max-width:none}
 .rbtn.on{border-color:var(--me);color:var(--me)}
 .rbtn:disabled{opacity:.35}
+.rbtn.empty{opacity:.45}
+.rbtn.empty b{background:#ff5a6e;color:#fff}
 #bAim{left:calc(max(18px,env(safe-area-inset-left)) + 44px);top:56vh;width:72px;height:72px}
 #gFrag{left:calc(max(18px,env(safe-area-inset-left)) + 40px);top:25vh;width:44px;height:44px}
 #gFlash{left:calc(max(18px,env(safe-area-inset-left)) + 98px);top:33vh;width:44px;height:44px}
@@ -322,6 +331,7 @@ button.tile svg{width:28px;height:28px}
         <button id="bShop" class="ghost tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9h16l-1.5 11h-13z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/></svg>Shop</button>
         <button id="bBoard" class="ghost tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>Ranks</button>
       </div>
+      <button id="bInstall" class="ghost" hidden>Install app</button>
       <div class="hstats" id="hStats"></div>
       <p class="credit">Developed by <b>XsanZ</b></p>
     </div>
@@ -428,12 +438,14 @@ button.tile svg{width:28px;height:28px}
         <label class="tg">Sound<input type="checkbox" id="t_sound"></label>
         <label class="tg">Flick to reload<input type="checkbox" id="t_flick"></label>
         <label class="tg">Gun sway<input type="checkbox" id="t_sway"></label>
-        <p style="margin-top:10px;font-size:12px">Flick to reload: twist your phone quickly sideways. Gun sway: the gun lags as you turn.</p>
+        <label class="tg">Sharp graphics<input type="checkbox" id="t_sharp"></label>
+        <p style="margin-top:10px;font-size:12px">Flick to reload: twist your phone quickly sideways. Gun sway: the gun lags as you turn. Sharp graphics: best picture, turn off if it lags.</p>
       </div>
     </div>
   </div>
 </section>
 
+<div class="loading" id="iosHelp" hidden><h2>Install on iPhone</h2><p style="max-width:40ch;font-size:15px">In Safari, tap the <b style="color:#fff">Share</b> button, then <b style="color:#fff">Add to Home Screen</b>. Light Tag will open fullscreen from its own icon.</p><button class="ghost" style="width:auto" id="iosOk">Got it</button></div>
 <div class="loading" id="loading" hidden><h2>Getting ready</h2><div class="prog"><i id="progBar"></i></div><p id="loadMsg"></p><button id="loadBack" class="ghost" style="width:auto" hidden>Back</button></div>
 
 <script>
@@ -863,14 +875,17 @@ async function loadAI(step){
   }catch(e){return false}
 }
 // Pick the sharpest mode that still runs at 60fps; fall back to 4K/30 or 1080p if 60 isn't offered.
-const CAM_TRIES=[[3840,2160,60],[2560,1440,60],[1920,1080,60],[1280,720,60],[3840,2160,30],[1920,1080,30]];
+const CAM_SHARP=[[3840,2160,60],[2560,1440,60],[1920,1080,60],[1280,720,60],[3840,2160,30],[1920,1080,30]],CAM_SMOOTH=[[1280,720,60],[1280,720,30]];
+// Smooth = lighter camera, graphics and AI rate (default on Android). Sharp = full quality (default on iPhone).
+const Q=()=>SET.sharp?{cam:CAM_SHARP,w:3840,h:2160,pr:1.5,dpr:2,det:0,obj:200,ai:640,lum:300}:{cam:CAM_SMOOTH,w:1280,h:720,pr:1,dpr:1,det:66,obj:450,ai:480,lum:900};
 async function openBestCamera(step){
-  let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60}},audio:false});
+  try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}
+  const q=Q();let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:60}},audio:false});
   const tr=st.getVideoTracks()[0];
   try{
     const cap=tr.getCapabilities?tr.getCapabilities():{},maxW=(cap.width&&cap.width.max)||3840,maxH=(cap.height&&cap.height.max)||2160,maxF=(cap.frameRate&&cap.frameRate.max)||30;
     const long=Math.max(maxW,maxH),short=Math.min(maxW,maxH);
-    for(const [w,h,f] of CAM_TRIES){
+    for(const [w,h,f] of q.cam){
       if(w>long||h>short||f>maxF+1)continue;
       try{await tr.applyConstraints({width:{ideal:w},height:{ideal:h},frameRate:{ideal:f,min:Math.min(f,30)}});
         const s=tr.getSettings();if((s.frameRate||0)>=f-5&&(s.width||0)*(s.height||0)>=w*h*.7)break}catch(e){}
@@ -1087,7 +1102,7 @@ $('bScanGo').onclick=async()=>{
 let R=null,scene=null,cam3=null,VM=null,nades=[],crate=null,LIT=null,shells=[],smokes=[],sparks=[];
 function init3D(){
   if(R)return;
-  R=new T.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+  R=new T.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:!!SET.sharp,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));
   R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;
   scene=new T.Scene();scene.environment=envFor(R);cam3=new T.PerspectiveCamera(62,1,.01,60);
   const hemi=new T.HemisphereLight(0xfff4e8,0x3a3028,1.6),key=new T.DirectionalLight(0xfff0e0,1.8),fill=new T.DirectionalLight(0xfff0e0,1.2);
@@ -1099,7 +1114,8 @@ function init3D(){
 }
 function equip(k){
   if(VM)scene.remove(VM.g);
-  VM=makeGun(k,true);VM.sway={x:0,y:0};VM.flashT=0;VM.pumpT=0;VM.magBase=VM.mag?VM.mag.position.clone():null;
+  try{VM=makeGun(k,true)}catch(e){reportErr(e);k='pistol';VM=makeGun(k,true)}
+  S.switchAt=performance.now();VM.sway={x:0,y:0};VM.flashT=0;VM.pumpT=0;VM.magBase=VM.mag?VM.mag.position.clone():null;
   scene.add(VM.g);S.gun=k;S.switchT=1;S.ads=false;S.heat=0;$('bAim').classList.remove('on');
   $('weapImg').src=THUMBS[k]||'';hud();
 }
@@ -1113,9 +1129,9 @@ function spawnCrate(){
 // light the gun like the room the camera sees
 const lumCv=document.createElement('canvas');lumCv.width=8;lumCv.height=6;const lumCx=lumCv.getContext('2d',{willReadFrequently:true});let lumT=0;
 function matchLight(now){
-  if(now-lumT<300||!video.videoWidth||!LIT)return;lumT=now;
+  if(now-lumT<Q().lum||!video.videoWidth||!LIT||!aiCv.width)return;lumT=now;
   try{
-    lumCx.drawImage(video,0,0,8,6);const d=lumCx.getImageData(0,0,8,6).data;let r=0,g=0,b=0;
+    lumCx.drawImage(aiCv,0,0,8,6);const d=lumCx.getImageData(0,0,8,6).data;let r=0,g=0,b=0;
     for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;r/=n*255;g/=n*255;b/=n*255;
     LIT.l+=(.2126*r+.7152*g+.0722*b-LIT.l)*.5;const L=Math.min(1,Math.max(.05,LIT.l)),m=Math.max(r,g,b)||1;
     LIT.hemi.intensity=.5+2.4*L;LIT.key.intensity=.6+2.6*L;LIT.fill.intensity=.3+1.6*L;
@@ -1139,7 +1155,7 @@ function addSparks(x,y,hit){
 }
 
 /* ================= sound ================= */
-const SET={sound:true,flick:true,sway:true};try{Object.assign(SET,JSON.parse(LS.get('lighttag-settings')||'{}'))}catch(e){}
+const SET={sound:true,flick:true,sway:true,sharp:!/Android/i.test(navigator.userAgent)};try{Object.assign(SET,JSON.parse(LS.get('lighttag-settings')||'{}'))}catch(e){}
 let master=null,noiseBuf=null;
 function audioInit(){
   if(!actx||master)return;
@@ -1210,7 +1226,7 @@ function hud(){
   $('earnTxt').textContent=(S.practice?'':'First to '+goal+'  ·  ')+'+'+S.earnC;
   $('nFrag').textContent=P.nades.frag;$('nFlash').textContent=P.nades.flash;$('nShield').textContent=P.nades.shield;
   const off=S.dead||S.ended;for(const b of ['bFire','bReload','bAim','bWeap'])$(b).disabled=off;
-  $('gFrag').disabled=off||!P.nades.frag;$('gFlash').disabled=off||!P.nades.flash;$('gShield').disabled=off||!P.nades.shield;
+  for(const [b,k] of [['gFrag','frag'],['gFlash','flash'],['gShield','shield']]){$(b).disabled=off;$(b).classList.toggle('empty',!P.nades[k])}
   $('shieldFx').style.opacity=S.shield>0?1:0;
 }
 
@@ -1261,13 +1277,15 @@ function boxFromLm(lm){
 }
 const aiCv=document.createElement('canvas'),aiCx=aiCv.getContext('2d',{willReadFrequently:false});
 function aiFrame(){
-  const vw=video.videoWidth,vh=video.videoHeight,k=Math.min(1,640/Math.max(vw,vh)),w=Math.round(vw*k),h=Math.round(vh*k);
+  const vw=video.videoWidth,vh=video.videoHeight,k=Math.min(1,Q().ai/Math.max(vw,vh)),w=Math.round(vw*k),h=Math.round(vh*k);
   if(aiCv.width!==w||aiCv.height!==h){aiCv.width=w;aiCv.height=h}
   aiCx.drawImage(video,0,0,w,h);return aiCv;
 }
 const iou=(a,b)=>{const x=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])),y=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])),i=x*y;return i/(a[2]*a[3]+b[2]*b[3]-i||1)};
+let lastRun=0;
 function runDetect(){
   if(detBusy||video.readyState<2||!det.kind)return;
+  {const t=performance.now();if(t-lastRun<Q().det)return;lastRun=t}
   if(skip){skip=false;return}
   if(!video.videoWidth)return;
   const src=aiFrame(),vw=src.width,vh=src.height,now=performance.now();
@@ -1277,7 +1295,7 @@ function runDetect(){
     try{
       const r=det.pose.detectForVideo(src,detTs);
       for(const lmRaw of (r.landmarks||[])){const lm=lmRaw.map(l=>({x:l.x,y:l.y,v:l.visibility==null?1:l.visibility}));const b=realBody(lm)&&boxFromLm(lm);if(b)found.push({box:b,lm})}
-      if(now-lastObj>200){
+      if(now-lastObj>Q().obj){
         lastObj=now;const o=det.obj.detectForVideo(src,detTs);objPeople=[];
         for(const d of (o.detections||[])){const c=d.categories[0].categoryName,bb=d.boundingBox,b=[bb.originX/vw,bb.originY/vh,bb.width/vw,bb.height/vh];
           if(c==='person'){if(d.categories[0].score>=.6)objPeople.push(b)}else phones.push({x:b[0]+b[2]/2,y:b[1]+b[3]/2,t:now})}
@@ -1365,9 +1383,12 @@ function zoneTarget(){
 /* ================= actions ================= */
 const vA=T?new T.Vector3():null;
 const FLASH={pistol:.09,smg:.1,rifle:.13,shotgun:.2,sniper:.17},RELOAD_MS={pistol:1500,smg:1700,rifle:1900,shotgun:2300,sniper:2400};
-function shoot(){
+function shoot(){try{shootInner()}catch(e){reportErr(e)}}
+function shootInner(){
   const G=GUNS[S.gun],now=performance.now();
-  if(S.dead||S.ended||S.paused||S.reloading||S.switchT>.3||now-S.lastShot<G.rate)return;
+  if(S.reloading&&now-S.reloading>(S.reloadMs||2000)+700){S.reloading=0;S.mag[S.gun]=G.mag;hud()}
+  if(S.paused&&$('pause').hidden)S.paused=false;
+  if(S.dead||S.ended||S.paused||S.reloading||now-(S.switchAt||0)<350||now-S.lastShot<G.rate||!VM)return;
   if(S.mag[S.gun]<=0){if(now-S.lastShot>300){S.lastShot=now;sfxDry()}reload();return}
   S.lastShot=now;S.mag[S.gun]--;S.kick=1;S.kickYaw=(Math.random()-.5)*2;S.heat=Math.min(5,(S.heat||0)+1);
   sfxShot(S.gun);try{navigator.vibrate&&navigator.vibrate(G.close||G.scope?40:18)}catch(e){}
@@ -1403,12 +1424,15 @@ function switchGun(){
   S.reloading=0;const i=P.owned.indexOf(S.gun);equip(P.owned[(i+1)%P.owned.length]);if(master)clk(actx.currentTime,1200,.4);toast(GUNS[S.gun].n);
 }
 function throwNade(kind){
-  if(S.dead||S.ended||S.paused||!P.nades[kind])return;
+  if(S.paused&&$('pause').hidden)S.paused=false;
+  if(S.dead||S.ended||S.paused)return;
+  if(!P.nades[kind]){toast('No '+NADES[kind].n.toLowerCase()+' left. Buy more in the Shop');return}
   P.nades[kind]--;save();hud();
   if(kind==='shield'){S.shield=80;S.shieldUntil=performance.now()+10000;beep(600,.4,'sine',1200);toast('Shield up');hud();return}
   const m=new T.Mesh(new T.SphereGeometry(.035,14,10),new T.MeshStandardMaterial({color:kind==='frag'?0x55603f:0xd9d3b4,roughness:.6,metalness:.2}));
-  m.position.set(-.15,-.2,-.35);scene.add(m);nades.push({m,v:new T.Vector3(.1,4.4,-5.5),t:0,kind});if(master)clk(actx.currentTime,700,.4);
+  m.position.set(-.15,-.2,-.35);scene.add(m);const nd={m,v:new T.Vector3(.1,4.4,-5.5),t:0,kind};nades.push(nd);setTimeout(()=>boom(nd),1150);if(master)clk(actx.currentTime,700,.4);
 }
+function boom(n){if(n.done)return;n.done=true;const i=nades.indexOf(n);if(i>=0)nades.splice(i,1);try{explode(n)}catch(e){reportErr(e)}}
 function explode(n){
   scene.remove(n.m);const v=n.m.position.clone().project(cam3),W=innerWidth,H=innerHeight;
   const x=Math.min(W*.85,Math.max(W*.15,(v.x+1)/2*W)),y=Math.min(H*.85,Math.max(H*.15,(1-v.y)/2*H));
@@ -1442,11 +1466,12 @@ function leaveArena(){S.on=false;S.ended=true;setPause(false);tracks=[];if(VM){s
 function leave(){S.on=false;S.ended=true;setPause(false);dropNet();tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';save(true);renderHome();show('sHome')}
 function setPause(on){
   S.paused=!!on;$('pause').hidden=!on;firing=false;
-  if(on){$('pTag').textContent=S.practice?'Practice':'Match still live';for(const k of ['sound','flick','sway'])$('t_'+k).checked=!!SET[k]}
+  if(on){$('pTag').textContent=S.practice?'Practice':'Match still live';for(const k of ['sound','flick','sway','sharp'])$('t_'+k).checked=!!SET[k]}
 }
 $('bPause').onclick=()=>{if(S.ended)return leave();setPause(true)};
 $('bResume').onclick=()=>setPause(false);
 $('bLeave').onclick=()=>{setPause(false);endMatch(S.practice?'PRACTICE OVER':'LEFT MATCH',S.practice?'Nice training.':'You left the match.',false)};
+$('t_sharp').onchange=e=>setQuality(e.target.checked);
 for(const k of ['sound','flick','sway'])$('t_'+k).onchange=e=>{SET[k]=e.target.checked;LS.set('lighttag-settings',JSON.stringify(SET));if(k==='sound'&&master)master.gain.value=SET.sound?1:0;if(k==='sway'&&SET.sway)motionPerm()};
 $('bExit').onclick=leave;
 $('bAgain').onclick=()=>{leaveArena();if(peer){renderRoom();show('sRoom')}else{renderHome();show('sHome')}};
@@ -1462,8 +1487,13 @@ const fx=$('fx'),g2=fx.getContext('2d');let adsT=0,tracer=null;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function frame(now){
   if(!S.on)return;
+  try{frameBody(now)}catch(e){reportErr(e)}
+  requestAnimationFrame(frame);
+}
+function frameBody(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2),G=GUNS[S.gun];
+  const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,Q().dpr),G=GUNS[S.gun];
+  watchFps(now);
   if(firing&&G.auto)shoot();
   S.heat=Math.max(0,(S.heat||0)-dt*4);
   if(S.shield&&now>S.shieldUntil){S.shield=0;hud()}
@@ -1492,7 +1522,7 @@ function frame(now){
     if(VM.reticle)VM.reticle.visible=a>.5;
     VM.g.visible=!scoped;
   }
-  for(let i=nades.length-1;i>=0;i--){const n=nades[i];n.t+=dt;n.v.y-=9.8*dt;n.m.position.addScaledVector(n.v,dt);n.m.rotation.x+=dt*8;if(n.t>1.1){explode(n);nades.splice(i,1)}}
+  for(let i=nades.length-1;i>=0;i--){const n=nades[i];n.t+=dt;n.v.y-=9.8*dt;n.m.position.addScaledVector(n.v,dt);n.m.rotation.x+=dt*8;if(n.t>1.1)boom(n)}
   for(const s of shells){if(s.t>.9)continue;s.t+=dt;s.v.y-=9.8*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.w.x*dt;s.m.rotation.y+=s.w.y*dt;s.m.rotation.z+=s.w.z*dt;if(s.t>.9)s.m.visible=false}
   for(const s of smokes){if(s.t>1)continue;s.t+=dt;s.s.position.addScaledVector(s.v,dt);s.s.scale.setScalar(.04+s.t*.32);s.s.material.opacity=.32*(1-s.t);if(s.t>1)s.s.visible=false}
   R.render(scene,cam3);
@@ -1519,8 +1549,26 @@ function frame(now){
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt;if(p.t>.8){pops.splice(i,1);continue}
     g2.globalAlpha=1-p.t/.8;g2.font='700 '+(20+p.t*4)+'px "Chakra Petch",sans-serif';g2.textAlign='center';g2.lineWidth=3;g2.strokeStyle='rgba(0,0,0,.55)';
     g2.strokeText(p.txt,p.x,p.y-p.t*40);g2.fillStyle=p.col;g2.fillText(p.txt,p.x,p.y-p.t*40);g2.globalAlpha=1;g2.textAlign='left'}
-  requestAnimationFrame(frame);
 }
+let fpsE=60,fpsLast=0,slowT=0;
+function watchFps(now){
+  if(fpsLast){const f=1000/Math.max(1,now-fpsLast);fpsE=fpsE*.95+f*.05}fpsLast=now;
+  if(!SET.sharp){slowT=0;return}
+  if(fpsE<36){slowT=slowT||now;if(now-slowT>3500){setQuality(false);toast('Lag detected: switched to Smooth graphics')}}else slowT=0;
+}
+async function setQuality(sharp){
+  SET.sharp=!!sharp;LS.set('lighttag-settings',JSON.stringify(SET));slowT=0;fpsE=60;
+  if(R){R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));R.setSize(innerWidth,innerHeight,false)}
+  try{await openBestCamera();camOk=true}catch(e){}
+}
+let errT=0;
+function reportErr(e){
+  try{console.error(e)}catch(x){}
+  const now=performance.now();if(now-errT<4000)return;errT=now;
+  const m=String(e&&(e.message||e)||'unknown').slice(0,90);try{toast('Glitch: '+m)}catch(x){}
+}
+addEventListener('error',e=>{if(S.on)reportErr(e.error||e.message)});
+addEventListener('unhandledrejection',e=>{if(S.on)reportErr(e.reason)});
 function pop(x,y,txt,col){pops.push({x,y,txt:String(txt),col,t:0})}
 function hitMarker(head){const m=$('hm');m.className='hm on'+(head?' head':'');clearTimeout(m._t);m._t=setTimeout(()=>m.className='hm',110)}
 let bt;function banner(s){const b=$('banner');b.textContent=s;b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),1300)}
@@ -1532,6 +1580,20 @@ function beep(f,d,type,to){
     gn.gain.setValueAtTime(.16,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(master||actx.destination);o.start();o.stop(t+d);
   }catch(e){}
 }
+
+/* ================= install as an app ================= */
+let installEvt=null;
+const standalone=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('bInstall').hidden=standalone()});
+addEventListener('appinstalled',()=>{$('bInstall').hidden=true;installEvt=null});
+if(isIOS&&!standalone())$('bInstall').hidden=false;
+$('bInstall').onclick=async()=>{
+  if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('bInstall').hidden=true}
+  else if(isIOS)$('iosHelp').hidden=false;
+};
+$('iosOk').onclick=()=>{$('iosHelp').hidden=true};
 
 /* ================= boot ================= */
 makeThumbs();setAuthMode('login');
