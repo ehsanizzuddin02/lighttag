@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Tag pickups</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 system-ui,sans-serif;background:#fff;color:#111;padding:20px max(16px,4vw)}
+h1{font-size:28px}
+.note{max-width:70ch;color:#444;margin:6px 0 18px}
+button{font:inherit;font-weight:700;padding:10px 18px;border-radius:10px;border:0;background:#111;color:#fff;cursor:pointer;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{border:3px solid #111;border-radius:16px;padding:14px;text-align:center;break-inside:avoid;page-break-inside:avoid}
+.card svg{width:100%;height:auto;display:block}
+.card b{display:block;font-size:22px;margin-top:8px;letter-spacing:.04em}
+.card small{color:#555}
+.card.blue{border-color:#1f5fff}.card.blue b{color:#1f5fff}
+.card.red{border-color:#e3123a}.card.red b{color:#e3123a}
+@media print{button,.note{display:none}body{padding:0}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<h1>Light Tag pickups</h1>
+<p class="note">Print this page and stick the codes around your house. In a match, walk up to a code and point your camera at it to collect it. Each code refills 60 seconds after someone takes it. Flags are only for Capture the Flag: put the Blue flag in the Blue team's base and the Red flag in the Red team's base.</p>
+<button onclick="print()">Print</button>
+<div class="grid" id="grid"></div>
+<script>
+const ITEMS=[['LT:AMMO','AMMO','Refills every gun'],['LT:HEAL','HEALTH','Full health'],['LT:ARMOR','ARMOUR','Absorbs half the damage'],['LT:SHIELD','SHIELD','Blocks 80 damage for 10 s'],['LT:AIRSTRIKE','AIRSTRIKE','One airstrike'],['LT:FLAG:BLUE','BLUE FLAG','Capture the Flag','blue'],['LT:FLAG:RED','RED FLAG','Capture the Flag','red']];
+const grid=document.getElementById('grid');
+for(const [code,name,desc,cls] of ITEMS){
+  const q=qrcode(0,'M');q.addData(code);q.make();
+  const c=document.createElement('div');c.className='card'+(cls?' '+cls:'');c.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});
+  const b=document.createElement('b');b.textContent=name;const s=document.createElement('small');s.textContent=desc;c.append(b,s);grid.appendChild(c);
+}
+</script>
+</body>
+</html>
