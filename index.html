@@ -147,6 +147,10 @@ button.tile svg{width:28px;height:28px}
 .radar::before{content:"";position:absolute;inset:18%;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(51,225,255,.35),0 0 0 calc(min(44vh,240px)*.16) transparent}
 .radar::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(51,225,255,.55),transparent 25%);animation:spin 2.4s linear infinite}
 .code{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-family:"Russo One",sans-serif;font-size:clamp(40px,12vh,64px);letter-spacing:.12em;color:#fff;text-shadow:0 0 18px rgba(51,225,255,.9)}
+.credit{font-size:12px;letter-spacing:.08em;color:var(--dim)}
+.credit b{color:#fff;letter-spacing:.12em}
+.what{font-size:12px;margin-top:-4px}
+.what .link{font-size:12px;padding:0}
 /* ---------- team room ---------- */
 #sRoom{display:flex;flex-direction:column;gap:12px}
 .rtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -276,7 +280,7 @@ button.tile svg{width:28px;height:28px}
 <div id="menuBg"><div class="sun"></div><div class="horizon"></div><div class="floor"></div><div class="scan"></div></div>
 
 <!-- Boot -->
-<section class="screen split" id="sBoot"><div class="col"><div class="logo">LIGHT<span>TAG<sup>AR</sup></span></div></div><div class="col"><p id="bootMsg">Loading…</p></div></section>
+<section class="screen split" id="sBoot"><div class="col"><div class="logo">LIGHT<span>TAG<sup>AR</sup></span></div><p class="credit">Developed by <b>XsanZ</b></p></div><div class="col"><p id="bootMsg">Loading…</p></div></section>
 
 <!-- Login / register -->
 <section class="screen split" id="sAuth" hidden>
@@ -285,6 +289,7 @@ button.tile svg{width:28px;height:28px}
     <p style="font-size:16px;color:#cfd5ff;max-width:34ch">Real-world laser battles through your camera. Earn coins, level up, unlock weapons.</p>
     <div class="chips"><span>5 weapons</span><span>Grenades and shields</span><span>Body tracking</span><span>Leaderboard</span></div>
     <p id="offlineNote" class="note" hidden>Offline mode: progress is saved on this phone only.</p>
+    <p class="credit">Developed by <b>XsanZ</b></p>
   </div>
   <div class="glass">
     <div class="tabs" id="authTabs"><button id="tLogin" class="ghost sel">Log in</button><button id="tReg" class="ghost">Register</button></div>
@@ -292,7 +297,8 @@ button.tile svg{width:28px;height:28px}
       <input id="aName" class="up" maxlength="10" placeholder="Player name" autocomplete="nickname">
       <input id="aEmail" type="email" placeholder="Email" autocomplete="email">
       <input id="aPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-      <label class="chk" id="aConsentRow"><input type="checkbox" id="aConsent"><span>I agree that Light Tag stores my email, game stats, device type, IP address and approximate location (city and country) to run my account and keep the game safe.</span></label>
+      <label class="chk" id="aConsentRow"><input type="checkbox" id="aConsent"><span>I agree that Light Tag stores my information.</span></label>
+      <p class="what" id="aWhatRow"><button class="link" type="button" id="aWhat">What's stored?</button><span id="aWhatTxt" hidden> Your email, player name, game stats, device type, IP address and approximate location (city and country).</span></p>
       <button id="aSubmit" type="submit">Log in</button>
     </form>
     <p id="aForgot">Forgot your password? Ask the game admin to reset it.</p>
@@ -317,6 +323,7 @@ button.tile svg{width:28px;height:28px}
         <button id="bBoard" class="ghost tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>Ranks</button>
       </div>
       <div class="hstats" id="hStats"></div>
+      <p class="credit">Developed by <b>XsanZ</b></p>
     </div>
   </div>
 </section>
@@ -510,10 +517,11 @@ function authErr(e){
 }
 function setAuthMode(m){
   authMode=m;$('tLogin').classList.toggle('sel',m==='login');$('tReg').classList.toggle('sel',m==='reg');
-  $('aName').hidden=$('aConsentRow').hidden=m!=='reg';$('aSubmit').textContent=m==='reg'?'Create account':'Log in';
+  $('aName').hidden=$('aConsentRow').hidden=$('aWhatRow').hidden=m!=='reg';$('aSubmit').textContent=m==='reg'?'Create account':'Log in';
   $('aPass').autocomplete=m==='reg'?'new-password':'current-password';$('aErr').textContent='';$('aForgot').hidden=m==='reg';
-  if(!ONLINE){$('authTabs').hidden=true;$('aEmail').hidden=$('aPass').hidden=$('aForgot').hidden=true;$('aName').hidden=false;$('aConsentRow').hidden=true;$('aSubmit').textContent='Start playing';$('offlineNote').hidden=false}
+  if(!ONLINE){$('authTabs').hidden=true;$('aEmail').hidden=$('aPass').hidden=$('aForgot').hidden=true;$('aName').hidden=false;$('aConsentRow').hidden=$('aWhatRow').hidden=true;$('aSubmit').textContent='Start playing';$('offlineNote').hidden=false}
 }
+$('aWhat').onclick=()=>{$('aWhatTxt').hidden=!$('aWhatTxt').hidden};
 $('tLogin').onclick=()=>setAuthMode('login');$('tReg').onclick=()=>setAuthMode('reg');
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();const err=$('aErr'),btn=$('aSubmit');err.textContent='';
@@ -841,7 +849,7 @@ async function loadAI(step){
     step(30,'Loading body tracker…');
     const V=await import(MP+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
     const mk=async dl=>{
-      det.pose=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:POSE_URL,delegate:dl},runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});
+      det.pose=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:POSE_URL,delegate:dl},runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.5});
       step(60,'Loading phone detector…');
       det.obj=await V.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:OBJ_URL,delegate:dl},runningMode:'VIDEO',scoreThreshold:.3,maxResults:8,categoryAllowlist:['person','cell phone','remote']});
     };
@@ -1209,13 +1217,42 @@ function hud(){
 /* ================= detection + tracking ================= */
 // targets live in video-normalised coordinates (0..1). Each track: {box:[x,y,w,h], lm:[{x,y,v}]|null, armed, vx, vy, t, seen}
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
-const ARMED_MS=10000;let lastArmed=0,lastLock=null;
+const ARMED_MS=10000;let lastArmed=0,lastConfirm={t:0,h:null};
+function confirmShot(px,py){
+  const now=performance.now();
+  if(now-lastConfirm.t<110)return lastConfirm.h;           // full-auto: reuse the last check
+  let h=null;
+  if(det.kind==='mp'&&video.readyState>=2&&video.videoWidth){
+    try{
+      const src=aiFrame(),vw=src.width,vh=src.height;detTs=Math.max(detTs+1,Math.round(now));
+      const r=det.pose.detectForVideo(src,detTs),found=[];
+      for(const raw of (r.landmarks||[])){const lm=raw.map(l=>({x:l.x,y:l.y,v:l.visibility==null?1:l.visibility}));const b=realBody(lm)&&boxFromLm(lm);if(b)found.push({box:b,lm})}
+      const live=found.map(f=>({box:f.box,lm:f.lm,vx:0,vy:0,t:now,armed:isArmed(f.box,now)}));
+      h=hitTest(px,py,live,true);
+      if(!h){ // far away people: pose can miss them, the object detector double-checks
+        const o=det.obj.detectForVideo(src,detTs),boxes=[];
+        for(const d of (o.detections||[])){const c=d.categories[0],bb=d.boundingBox,b=[bb.originX/vw,bb.originY/vh,bb.width/vw,bb.height/vh];
+          if(c.categoryName==='person'&&c.score>=.65)boxes.push(b);else if(c.categoryName!=='person')phones.push({x:b[0]+b[2]/2,y:b[1]+b[3]/2,t:now})}
+        h=hitTest(px,py,boxes.map(b=>({box:b,lm:null,vx:0,vy:0,t:now,armed:isArmed(b,now)})),true);
+      }
+      updateTracks(found,now);
+    }catch(e){h=null}
+  }else if(fresh())h=hitTest(px,py,null,true);           // backup AI: only very recent results
+  lastConfirm={t:now,h};return h;
+}
+function isArmed(b,now){
+  if(mode==='any'||S.practice)return true;
+  const [x,y,w,h]=b,cx=x+w/2,cy=y+h/2;
+  if(phones.some(f=>f.x>x-w*.3&&f.x<x+w*1.3&&f.y>y-h*.2&&f.y<y+h*1.2))return true;
+  return tracks.some(t=>now<(t.armedUntil||0)&&Math.hypot(t.box[0]+t.box[2]/2-cx,t.box[1]+t.box[3]/2-cy)<.15);
+}
 let detBusy=false,detTs=0,lastObj=0,objPeople=[],detCost=0,skip=false;
 function startDetect(){
   const tick=()=>{if(!S.on)return;runDetect();schedule()};
   const schedule=()=>{if(!S.on)return;if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(tick);else setTimeout(tick,16)};
   schedule();
 }
+function realBody(lm){const ok=i=>lm[i].v>.6;return (ok(0)||ok(11)&&ok(12))&&(ok(11)||ok(12))&&(ok(23)||ok(24)||ok(13)||ok(14))}
 function boxFromLm(lm){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
   for(const l of lm){if(l.v<.35)continue;n++;x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x);y1=Math.max(y1,l.y)}
@@ -1239,11 +1276,11 @@ function runDetect(){
     let found=[];
     try{
       const r=det.pose.detectForVideo(src,detTs);
-      for(const lmRaw of (r.landmarks||[])){const lm=lmRaw.map(l=>({x:l.x,y:l.y,v:l.visibility==null?1:l.visibility}));const b=boxFromLm(lm);if(b)found.push({box:b,lm})}
+      for(const lmRaw of (r.landmarks||[])){const lm=lmRaw.map(l=>({x:l.x,y:l.y,v:l.visibility==null?1:l.visibility}));const b=realBody(lm)&&boxFromLm(lm);if(b)found.push({box:b,lm})}
       if(now-lastObj>200){
         lastObj=now;const o=det.obj.detectForVideo(src,detTs);objPeople=[];
         for(const d of (o.detections||[])){const c=d.categories[0].categoryName,bb=d.boundingBox,b=[bb.originX/vw,bb.originY/vh,bb.width/vw,bb.height/vh];
-          if(c==='person')objPeople.push(b);else phones.push({x:b[0]+b[2]/2,y:b[1]+b[3]/2,t:now})}
+          if(c==='person'){if(d.categories[0].score>=.6)objPeople.push(b)}else phones.push({x:b[0]+b[2]/2,y:b[1]+b[3]/2,t:now})}
       }
     }catch(e){return}
     for(const b of objPeople)if(!found.some(f=>iou(f.box,b)>.25))found.push({box:b,lm:null});
@@ -1259,6 +1296,7 @@ function runDetect(){
   }
 }
 function updateTracks(found,now){
+  if(turning())tracks=[];
   phones=phones.filter(p=>now-p.t<PHONE_MEM);
   const A=.6,next=[];
   for(const f of found){
@@ -1272,7 +1310,7 @@ function updateTracks(found,now){
       best.vx=best.vx*.6+((ncx-ocx)/dt)*.4;best.vy=best.vy*.6+((ncy-ocy)/dt)*.4;best.t=now;next.push(best);
     }else next.push({box:f.box.slice(),lm:f.lm,vx:0,vy:0,t:now});
   }
-  for(const t of tracks)if(!t.used&&now-t.t<250)next.push(t);
+  for(const t of tracks)if(!t.used&&now-t.t<120)next.push(t);
   for(const t of next){
     delete t.used;const [x,y,w,h]=t.box,mx=w*.3,my=h*.2;
     if(phones.some(f=>f.x>x-mx&&f.x<x+w+mx&&f.y>y-my&&f.y<y+h+my)){t.armedUntil=now+ARMED_MS;lastArmed=now}
@@ -1283,21 +1321,22 @@ function updateTracks(found,now){
   tracks=next;lastDet=now;
 }
 // screen mapping (object-fit:cover + AIM zoom) with motion prediction
-function mapper(t){
+function mapper(t,still){
   const W=innerWidth,H=innerHeight,vw=video.videoWidth||1,vh=video.videoHeight||1,k=Math.max(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;
-  const lead=Math.min(120,performance.now()-t.t+35),dx=t.vx*lead,dy=t.vy*lead;
+  const lead=still?0:Math.min(80,performance.now()-t.t+30),dx=t.vx*lead,dy=t.vy*lead;
   return (nx,ny)=>[((nx+dx)*vw*k+ox-W/2)*Z+W/2,((ny+dy)*vh*k+oy-H/2)*Z+H/2];
 }
-const fresh=()=>performance.now()-lastDet<900;
+const fresh=()=>performance.now()-lastDet<350&&!turning();
+const turning=()=>performance.now()-(MOT.t||0)<200&&Math.hypot(MOT.yaw,MOT.pitch)>70;
 function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/l));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
 function inPoly(px,py,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if(yi>py!==yj>py&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c}return c}
 // returns {t, part:'head'|'body'|'limb', mult, rect}
-function hitTest(px,py){
-  if(!fresh())return null;let best=null;
+function hitTest(px,py,list,strict){
+  if(!list&&!fresh())return null;let best=null;
   const rank=h=>(h.t.armed?10:0)+(h.part==='head'?3:h.part==='body'?2:1);
-  for(const t of tracks){
-    const map=mapper(t),[bx,by]=map(t.box[0],t.box[1]),[bx2,by2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]),rect=[bx,by,bx2-bx,by2-by];
-    const pad=innerWidth*(adsT>.5?.012:.028);
+  for(const t of (list||tracks)){
+    const map=mapper(t,strict),[bx,by]=map(t.box[0],t.box[1]),[bx2,by2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]),rect=[bx,by,bx2-bx,by2-by];
+    const pad=strict?0:innerWidth*.008;
     if(px<bx-pad||px>bx2+pad||py<by-pad||py>by2+pad)continue;
     let hit=null;
     if(t.lm){
@@ -1311,15 +1350,14 @@ function hitTest(px,py){
         if(inPoly(px,py,poly.map(p=>[cx+(p[0]-cx)*1.15,cy+(p[1]-cy)*1.1])))hit={part:'body',mult:1};
       }
       if(!hit)for(let i=0;i<BONES.length;i++){const [a,b]=BONES[i];if(a===11&&b===12||a===23&&b===24||a===11&&b===23||a===12&&b===24)continue;const A=L(a),B=L(b);if(!A||!B)continue;
-        if(distSeg(px,py,A,B)<sw*(a>=23?.22:.18)+10){hit={part:'limb',mult:.8};break}}
-      if(!hit)hit={part:'body',mult:.8};   // close to the person but between limbs: still counts
-    }else hit=py<by+rect[3]*.17?{part:'head',mult:2}:{part:'body',mult:1};
+        if(distSeg(px,py,A,B)<sw*(a>=23?.17:.13)+4){hit={part:'limb',mult:.8};break}}
+    }else{const cx=bx+rect[2]/2;if(Math.abs(px-cx)<rect[2]*.32)hit=py<by+rect[3]*.17?{part:'head',mult:2}:{part:'body',mult:1}}
     if(hit){hit.t=t;hit.rect=rect;if(!best||rank(hit)>rank(best))best=hit}
   }
   return best;
 }
 function zoneTarget(){
-  if(!fresh())return null;const W=innerWidth,H=innerHeight;
+  if(!fresh()||performance.now()-lastDet>250)return null;const W=innerWidth,H=innerHeight;
   for(const t of tracks){if(!t.armed)continue;const map=mapper(t),[x,y]=map(t.box[0],t.box[1]),[x2,y2]=map(t.box[0]+t.box[2],t.box[1]+t.box[3]);if(x<W*.72&&x2>W*.28&&y<H*.82&&y2>H*.18)return {t,rect:[x,y,x2-x,y2-y]}}
   return null;
 }
@@ -1339,7 +1377,7 @@ function shoot(){
   tracer={x:ix,y:iy,t:G.auto&&S.mag[S.gun]%3?0:.05};
   if(crate){crate.g.getWorldPosition(vA);const d=-vA.z;vA.project(cam3);const sx=(vA.x+1)/2*W,sy=(1-vA.y)/2*H,r=Math.max(26,H*.5/d);
     if(Math.hypot(sx-ix,sy-iy)<r){addSparks(ix,iy,true);openCrate(sx,sy);hud();return}}
-  let h=hitTest(W/2,H/2);if(!h&&lastLock&&now-lastLock.t<250)h=lastLock.h;
+  const h=confirmShot(W/2,H/2);
   if(h&&!h.t.armed){pop(ix,iy-30,'NO PHONE','#c9ced8');addSparks(ix,iy,false)}
   else if(h&&h.t.armed){
     const vic=S.practice?null:pickVictim(h.t);
@@ -1461,7 +1499,7 @@ function frame(now){
   // 2D overlay
   if(fx.width!==Math.round(W*dpr)){fx.width=W*dpr;fx.height=H*dpr}
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
-  const ok=fresh(),ht=ok?hitTest(W/2,H/2):null;if(ht)lastLock={h:ht,t:now};
+  const ok=fresh(),ht=ok?hitTest(W/2,H/2):null;
   $('cross').classList.toggle('lock',!!(ht&&ht.t.armed));
   $('cross').style.transform='scale('+(1+(S.heat||0)*.12)+')';
   if(tracer&&tracer.t>0&&VM&&!scoped){
