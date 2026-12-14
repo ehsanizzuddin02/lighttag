@@ -1786,7 +1786,6 @@ function frameBody(now){
   if(!S.ended){
     const m=Math.floor((now-S.start)/60000);if(m>S.paid){S.paid=m;earn('min');toast('+'+(S.practice?PAY.practice:PAY.online).min[0]+' coins for playing')}
     const s=Math.floor((now-S.start)/1000);$('timer').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-    if(!crate&&!S.vmode&&now>nextCrate){nextCrate=now+35000+Math.random()*20000;try{spawnCrate()}catch(e){reportErr(e)}}
   }
   if(crate){crate.g.rotation.y+=dt*1.2;crate.g.rotation.x=Math.sin(now/700)*.2;crate.g.position.y=crate.y+Math.sin(now/500)*.08;if(now>crate.until){scene.remove(crate.g);crate=null}}
   adsT+=((S.ads?1:0)-adsT)*Math.min(1,dt*12);Z=1+(G.zoom-1)*adsT;video.style.transform=Z>1.001&&!S.vmode?`scale(${Z})`:'';
@@ -1876,7 +1875,7 @@ const RANKS=[[0,'Bronze','#c0814f'],[200,'Silver','#c9d2e0'],[500,'Gold','#ffc83
 const rankIdx=rp=>{let i=0;RANKS.forEach((r,j)=>{if((rp||0)>=r[0])i=j});return i};
 const MPOOL=[
   {id:'kills',t:'Get {n} kills',n:[5,10],r:150},{id:'heads',t:'Land {n} headshots',n:[5,10],r:150},{id:'wins',t:'Win {n} matches',n:[1,2],r:250},
-  {id:'nades',t:'Use {n} grenades or items',n:[3,5],r:100},{id:'mins',t:'Play for {n} minutes',n:[5,10],r:100},{id:'crates',t:'Open {n} supply crates',n:[1,2],r:120},
+  {id:'nades',t:'Use {n} grenades or items',n:[3,5],r:100},{id:'mins',t:'Play for {n} minutes',n:[5,10],r:100},
   {id:'hits',t:'Hit players {n} times',n:[30,60],r:120},{id:'knife',t:'Get {n} knife kill',n:[1,1],r:200},{id:'zkills',t:'Kill {n} zombies',n:[10,25],r:150},{id:'picks',t:'Collect {n} QR pickups',n:[2,4],r:120}
 ];
 const ACH=[
@@ -1895,7 +1894,7 @@ const ACH=[
 ];
 const st=k=>(P.st&&P.st[k])||0;
 function dailyMissions(){
-  if(P.ms&&P.ms.d===today())return P.ms.list;
+  if(P.ms&&P.ms.d===today()){P.ms.list=P.ms.list.filter(m=>m.id!=='crates');return P.ms.list}
   const pool=MPOOL.slice().sort(()=>Math.random()-.5).slice(0,3);
   P.ms={d:today(),list:pool.map(m=>{const n=m.n[Math.floor(Math.random()*2)];return {id:m.id,goal:n,prog:0,r:m.r,claimed:false}})};save();return P.ms.list;
 }
