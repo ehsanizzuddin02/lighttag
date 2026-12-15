@@ -616,7 +616,7 @@ body.laying [data-lay] *{pointer-events:none}
 
 <div class="loading" id="prChoose" hidden><h2>Practice</h2>
   <div class="row" style="width:min(760px,94vw)"><button id="prTarget">Target practice<br><small style="font-weight:500">Shoot your friends or people around you</small></button><button id="prVirtual">Virtual arena<br><small style="font-weight:500">Walk a 3D map and fight zombies</small></button><button id="prZombie" class="play" style="font-size:18px">Zombie survival<br><small style="font-weight:500;font-family:Chakra Petch,sans-serif;font-size:12px">Waves of AR zombies around you</small></button></div>
-  <p class="pmap"><label for="prMap">Virtual arena map</label> <select id="prMap"><option value="yard">Container Yard</option><option value="tomb">Pharaoh's Tomb</option><option value="roof">Rooftop</option><option value="desert">Desert Outpost</option><option value="neon">Neon Grid</option><option value="beach">Pirate Cove</option><option value="town">Desert Town</option><option value="bombsite">Dust Line (bomb map)</option></select></p>
+  <p class="pmap"><label for="prMap">Virtual arena map</label> <select id="prMap"><option value="yard">Container Yard</option><option value="tomb">Pharaoh's Tomb</option><option value="tower">Tower of Ra</option><option value="roof">Rooftop</option><option value="desert">Desert Outpost</option><option value="neon">Neon Grid</option><option value="beach">Pirate Cove</option><option value="town">Desert Town</option><option value="bombsite">Dust Line (bomb map)</option></select></p>
   <p>Zombies come from every side. Turn around with your phone to find them.</p><p><a href="qr.html" target="_blank">Print QR pickups</a> for ammo, health and more around your house.</p>
   <button class="ghost" style="width:auto" id="prCancel">Cancel</button></div>
 <div class="loading" id="ctl" hidden><div class="ccard">
@@ -681,6 +681,7 @@ const GUNS={
   dmr:{n:'Hawk Marksman DMR',cat:'sniper',base:'sniper',dmg:55,mag:10,rate:420,auto:false,price:3600,lvl:6,zoom:1.8,scope:true,fin:'black',rng:70,min:.8,mv:.92,reload:2000,kit:{nobipod:1,acc:0x3fd07a}},
   sniper:{n:'Longshot Sniper',cat:'sniper',dmg:90,mag:5,rate:1300,auto:false,price:5000,lvl:8,zoom:2,scope:true,fin:'od',rng:100,min:1,mv:.88},
   rail:{n:'Nova Railgun',cat:'sniper',base:'sniper',dmg:140,mag:3,rate:1900,auto:false,price:9000,lvl:12,zoom:2.3,scope:true,fin:'neon',rng:150,min:1,mv:.85,reload:3000,kit:{ext:.06,acc:0x00e5ff,glow:1}},
+  bazooka:{n:'Bazooka',cat:'heavy',dmg:500,mag:3,rate:1100,auto:false,price:0,lvl:99,zoom:1.3,fin:'od',hidden:true,rocket:true,mv:.9,rng:80,min:1},
   knife:{n:'Combat Knife',cat:'melee',dmg:200,mag:1,rate:550,auto:false,price:0,lvl:1,zoom:1,fin:'black',melee:true,mv:1.15}
 };
 const gBase=k=>(GUNS[k]&&GUNS[k].base)||k;
@@ -946,6 +947,14 @@ function makeGun(type,hands){
     prof([[.004,-.008],[.11,-.01],[.115,0],[.11,.03],[.004,.028]],.026,K.poly,.004);cyl(.014,.012,K.steel,0,.01,.118);
     out.mz.position.set(0,.012,-.19);out.sight.set(0,.03,-.1);out.eye=.35;out.hip=[.13,-.12,-.3];out.hipRot=[.25,.35,-.5];
     out.grip=[.055,.01,0,-1.35];out.fore=null;out.shell=[.001,.001];
+  }else if(type==='bazooka'){
+    cyl(.056,.96,K.poly,0,.02,-.12);cyl(.07,.14,K.metal,0,.02,.36,24,.056);cyl(.064,.06,K.metal,0,.02,-.6);
+    for(const z of [-.38,.1])cyl(.06,.03,K.rubber,0,.02,z);
+    out.warhead=add(new T.ConeGeometry(.045,.14,14).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x5a6a3a,roughness:.6}),0,.02,-.69);
+    box(.02,.05,.05,K.steel,0,.09,-.05);box(.03,.012,.03,K.steel,0,.117,-.05);box(.006,.03,.006,K.steel,0,.09,-.5);
+    box(.03,.11,.036,K.poly,0,-.08,.06,-.25);box(.005,.02,.006,K.steel,0,-.035,.035,.25);box(.03,.09,.03,K.poly,0,-.07,-.26,.1);
+    out.mz.position.set(0,.02,-.62);out.port.position.set(0,.02,.42);out.sight.set(0,.125,-.05);out.eye=.42;out.hip=[.2,-.17,-.5];out.hipRot=[0,.05,-.05];
+    out.grip=[.05,-.06,.07,-.28];out.fore=[0,-.07,-.26];out.shell=[.001,.001];
   }else if(type==='pistol'){
     const hole=slot(.005,.04,-.028,.011);
     prof([[-.105,.0],[.075,.0],[.078,.032],[.07,.036],[-.098,.036],[-.105,.028]],.03,K.metal,.002);           // slide
@@ -1111,7 +1120,7 @@ function renderShop(){
   $('gunCats').hidden=tab!=='guns';
   if(tab==='guns'){const cb=$('gunCats');cb.textContent='';for(const [c,l] of [['all','All'],...GUN_CATS.filter(x=>x[0]!=='melee')]){const b=document.createElement('button');b.className='ghost'+(gunCat===c?' sel':'');b.textContent=l;b.onclick=()=>{gunCat=c;renderShop();sh.scrollLeft=0};cb.appendChild(b)}}
   if(tab==='guns')for(const k of Object.keys(GUNS).sort((a,b)=>catIx(a)-catIx(b)||GUNS[a].dmg-GUNS[b].dmg)){
-    if(GUNS[k].melee||gunCat!=='all'&&GUNS[k].cat!==gunCat)continue;
+    if(GUNS[k].melee||GUNS[k].hidden||gunCat!=='all'&&GUNS[k].cat!==gunCat)continue;
     const G=GUNS[k],own=P.owned.includes(k),el=document.createElement('div'),rr=rarOf(G),rpm=Math.round(G.burst?G.burst*60000/(G.rate+G.burst*G.bint):60000/G.rate);
     el.className='item r-'+rr[0]+(own?' eq':'')+(!own&&lv<G.lvl?' locked':'');
     el.innerHTML=`<span class="rar">${rr[1]} · ${catName(G.cat)}</span>${!own&&lv<G.lvl?'<span class="lvlock">Lv '+G.lvl+'</span>':''}<img alt=""><h3></h3><p class="gnum"><b>${G.dmg}</b> dmg · <b>${rpm}</b> rpm · <b>${G.mag}</b> rds${G.burst?' · burst':''}${(G.mv||1)<.9?' · heavy':(G.mv||1)>1?' · light':''}</p>${stat('Damage',G.dmg/1.4)}${stat('Fire rate',rpm/9)}${stat('Range',G.rng/1.5)}<button></button>`;
@@ -1253,7 +1262,7 @@ const MODES={
   ctf:{n:'Capture the Flag',d:'Scan the enemy flag QR code, bring it to your own flag QR. First to 3.',team:1},
   prop:{n:'Prop Hunt',d:'Virtual arena. Hiders turn into objects and get 30 s to hide. Seekers hunt them; shooting the wrong object costs HP. Found props join the seekers. Props win if one survives 3 minutes.',team:1,vr:1},
   bomb:{n:'Bomb Defusal',d:'Virtual arena. Red attacks: carry the bomb to site A or B and plant it. Blue defends: stop them or defuse it. One life per round. First to 4 rounds.',team:1,vr:1},
-  mummy:{n:'Mummy Mode',d:'Virtual arena, best on Pharaoh\'s Tomb. Best of 5 rounds. 15 s into each round some players rise as huge mummies with thousands of HP and a high jump. A mummy\'s claw turns humans into mummies. Every bullet pushes a mummy back, so hold a corridor together. Humans win the round by surviving 2:30 or putting every mummy to rest. Mummies pick a power: Anubis pounce, Sand Wraith sandstorm or Pharaoh ward.',team:1,vr:1},
+  mummy:{n:'Mummy Mode',d:'Virtual arena, best on Pharaoh\'s Tomb. Best of 5 rounds. 15 s into each round some players rise as huge mummies with thousands of HP and a high jump. A mummy\'s claw turns humans into mummies. Every bullet pushes a mummy back, so hold a corridor together. Humans win the round by surviving 5 minutes or putting every mummy to rest. A bazooka drops somewhere every 40 s: its rocket blows mummies apart and throws everyone near it into the air. Mummies pick a power: Anubis pounce, Sand Wraith sandstorm or Pharaoh ward.',team:1,vr:1},
   coop:{n:'Co-op Zombies',d:'Virtual arena. Everyone teams up against zombie waves. If you go down, you come back next wave. How far can your squad get?',team:0,vr:1}
 };
 const LADDER=['pistol','mpist','smg','burst','battle','lmg','shotgun','dmr','sniper','deagle','knife'];
@@ -1432,7 +1441,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.23';
+const GAME_VER='2026.12.24';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1667,7 +1676,7 @@ function noise(t,dur,type,freq,q,gain,attack){
 }
 function thump(t,f0,f1,dur,gain){const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02)}
 const SND={pistol:[2600,.12,.5,130],smg:[3200,.09,.42,150],rifle:[2200,.15,.55,110],shotgun:[1300,.32,.8,70],sniper:[1700,.38,.9,80],
-  mpist:[3000,.08,.4,160],deagle:[1500,.24,.8,85],wasp:[3600,.07,.36,170],bull:[2600,.12,.5,120],burst:[2400,.13,.52,115],battle:[1800,.2,.68,95],lmg:[1900,.17,.62,95],auto12:[1400,.26,.72,75],dmr:[1900,.26,.75,90],rail:[900,.55,.95,55]};
+  bazooka:[500,.6,.9,45],mpist:[3000,.08,.4,160],deagle:[1500,.24,.8,85],wasp:[3600,.07,.36,170],bull:[2600,.12,.5,120],burst:[2400,.13,.52,115],battle:[1800,.2,.68,95],lmg:[1900,.17,.62,95],auto12:[1400,.26,.72,75],dmr:[1900,.26,.75,90],rail:[900,.55,.95,55]};
 function sfxShot(k,sil){
   if(!master)return;const t=actx.currentTime;let [f,dur,amp,low]=SND[k]||SND[gBase(k)]||SND.rifle;if(sil){f=700;amp*=.35;dur*=.6}
   noise(t,.025,'highpass',4200,.5,amp*.55);noise(t,dur,'lowpass',f,.8,amp);thump(t,low,35,dur*.9,amp*.9);noise(t+.02,dur*3.2,'lowpass',650,.5,amp*.17,.02);
@@ -1704,7 +1713,7 @@ function startGame(practice){
 }
 function resetMatch(){
   Object.assign(S,{hp:maxHp(),armor:0,shield:0,shieldUntil:0,kills:0,deaths:0,streak:0,dead:false,ended:false,paused:false,reloading:0,ads:false,kick:0,kickYaw:0,heat:0,lastShot:0,mag:{}});
-  for(const k in GUNS)S.mag[k]=magOf(k);
+  for(const k in GUNS)S.mag[k]=GUNS[k].hidden?0:magOf(k);
   $('over').hidden=true;hud();
 }
 function earn(kind){
@@ -1918,6 +1927,7 @@ function shootInner(free){
   tracer={x:ix,y:iy,t:sil||G.auto&&S.mag[S.gun]%3?0:.05};
   if(crate){crate.g.getWorldPosition(vA);const d=-vA.z;vA.project(cam3);const sx=(vA.x+1)/2*W,sy=(1-vA.y)/2*H,r=Math.max(26,H*.5/d);
     if(Math.hypot(sx-ix,sy-iy)<r){addSparks(ix,iy,true);openCrate(sx,sy);hud();return}}
+  if(S.vmode&&G.rocket){mumRocketFire(ix,iy);if(S.mag[S.gun]<=0)setTimeout(mumBazEmpty,800);hud();return}
   if(S.vmode){vShot(ix,iy,G.dmg);if(S.mag[S.gun]<=0)setTimeout(reload,180);hud();return}
   if(S.zmode){if(!zHit(ix,iy,G.dmg))addSparks(ix,iy,false);if(S.mag[S.gun]<=0)setTimeout(reload,180);hud();return}
   const h=confirmShot(W/2,H/2);
@@ -1946,17 +1956,17 @@ function slash(now){
 }
 function openCrate(x,y){
   scene.remove(crate.g);crate=null;booms.push({x,y,t:0,kind:'crate'});beep(1300,.3,'triangle',2600);
-  const r=[['+75 coins',()=>{P.coins+=75;S.earnC+=75;$('earnTxt').textContent='+'+S.earnC}],['+1 Frag',()=>{P.nades.frag=Math.min(NADE_MAX,P.nades.frag+1)}],['+1 Shield',()=>{P.nades.shield=Math.min(NADE_MAX,P.nades.shield+1)}],['Full ammo',()=>{for(const k in GUNS)S.mag[k]=magOf(k);S.reloading=0}],['+40 HP',()=>{S.hp=Math.min(maxHp(),S.hp+40);send({t:'hp',hp:S.hp})}]][Math.floor(Math.random()*5)];
+  const r=[['+75 coins',()=>{P.coins+=75;S.earnC+=75;$('earnTxt').textContent='+'+S.earnC}],['+1 Frag',()=>{P.nades.frag=Math.min(NADE_MAX,P.nades.frag+1)}],['+1 Shield',()=>{P.nades.shield=Math.min(NADE_MAX,P.nades.shield+1)}],['Full ammo',()=>{for(const k in GUNS)S.mag[k]=GUNS[k].hidden?0:magOf(k);S.reloading=0}],['+40 HP',()=>{S.hp=Math.min(maxHp(),S.hp+40);send({t:'hp',hp:S.hp})}]][Math.floor(Math.random()*5)];
   r[1]();track('crates');save();pop(x,y,r[0],'#ffc83d');banner(r[0]);
 }
 function reload(){
-  const G=GUNS[S.gun];if(!S.on||G.melee||S.reloading||S.mag[S.gun]===magOf(S.gun)||S.dead||S.ended)return;
+  const G=GUNS[S.gun];if(!S.on||G.melee||G.rocket||S.reloading||S.mag[S.gun]===magOf(S.gun)||S.dead||S.ended)return;
   const ms=GUNS[S.gun].reload||RELOAD_MS[gBase(S.gun)]||1800;S.reloading=performance.now();S.reloadMs=ms;S.ads=false;$('bAim').classList.remove('on');sfxReload(ms);hud();
   const k=S.gun;setTimeout(()=>{if(!S.reloading||S.gun!==k)return;S.reloading=0;S.mag[k]=magOf(k);hud()},ms);
 }
 function switchGun(){
   if(forcedGun()){toast('Weapon is locked in this mode');return}
-  const list=[...P.owned.slice().sort((a,b)=>catIx(a)-catIx(b)||GUNS[a].dmg-GUNS[b].dmg),'knife'];S.reloading=0;const i=list.indexOf(S.gun);equip(list[(i+1)%list.length]);if(master)clk(actx.currentTime,1200,.4);toast(GUNS[S.gun].n);
+  const list=[...(S.mag.bazooka>0?['bazooka']:[]),...P.owned.slice().sort((a,b)=>catIx(a)-catIx(b)||GUNS[a].dmg-GUNS[b].dmg),'knife'];S.reloading=0;const i=list.indexOf(S.gun);equip(list[(i+1)%list.length]);if(master)clk(actx.currentTime,1200,.4);toast(GUNS[S.gun].n);
 }
 function throwNade(kind){
   if(S.paused&&$('pause').hidden)S.paused=false;
@@ -2262,7 +2272,7 @@ function fillReport(mvp){
 /* ================= respawn ================= */
 function respawnNow(round){
   if(!S.on)return;$('over').hidden=true;typeof stopSpectate==='function'&&stopSpectate();S.dead=false;S.hp=maxHp();S.armor=0;S.shield=0;
-  for(const k in GUNS)S.mag[k]=magOf(k);S.reloading=0;if(S.vmode)vSpawn();if(!round)send({t:'alive'});applyRole();hud();
+  for(const k in GUNS)S.mag[k]=GUNS[k].hidden?0:magOf(k);S.reloading=0;if(S.vmode)vSpawn();if(!round)send({t:'alive'});applyRole();hud();
 }
 
 /* ================= QR code pickups and flags ================= */
@@ -2289,7 +2299,7 @@ function qrTick(now){
 }
 function applyPick(code){
   track('picks');if(master){const t=actx.currentTime;thump(t,500,900,.15,.3);clk(t+.1,3000,.3)}
-  if(code==='LT:AMMO'){for(const k in GUNS)S.mag[k]=magOf(k);S.reloading=0}
+  if(code==='LT:AMMO'){for(const k in GUNS)S.mag[k]=GUNS[k].hidden?S.mag[k]:magOf(k);S.reloading=0}
   else if(code==='LT:HEAL'){S.hp=maxHp();send({t:'hp',hp:S.hp})}
   else if(code==='LT:ARMOR')S.armor=100;
   else if(code==='LT:SHIELD'){S.shield=80;S.shieldUntil=performance.now()+10000}
@@ -2473,6 +2483,7 @@ const MAPS={
   neon:{n:'Neon Grid',d:'Night arena of glowing blocks and pillars.'},
   beach:{n:'Pirate Cove',d:'Sunny island beach with huts, a shipwreck, pine forest and the sea.'},
   town:{n:'Desert Town',d:'Adobe houses with roof stairs, market stalls and a fountain plaza.'},
+  tower:{n:'Tower of Ra (mummy map)',d:'A round sandstone tower, 4 floors high. Spiral stairs climb the wall; hold the top while the mummies come up.'},
   tomb:{n:'Pharaoh\'s Tomb (mummy map)',d:'Inside a pyramid: torch-lit corridors, a grand burial chamber, side crypts and raised ledges to hold.'},
   bombsite:{n:'Dust Line (bomb map)',d:'Big bomb map: red spawn, blue spawn, site A, site B, long A, mid and B tunnels.'}
 };
@@ -2494,6 +2505,7 @@ function buildArena(mapId){
     desert:{sky:['#5aa6e8','#f2e3c4'],fog:0xecd9b4,hemi:[0xfff6e0,0xb58a52,1.7],sun:[0xfff0cc,2.8],ground:std({map:noiseT('#d8bd8a',.3,16)}),wall:std({map:noiseT('#c79a62',.25,4),color:0xd1a46c}),wallH:3},
     beach:{sky:['#2f7fe0','#bfe3ff'],fog:0xcfe8ff,hemi:[0xffffff,0xd9c08a,1.8],sun:[0xfff4dc,2.6],ground:std({map:noiseT('#e8c587',.16,16)}),wall:std({color:0xd9c08a}),wallH:0},
     bombsite:{sky:['#3f86d6','#dcebf2'],fog:0xe8e0d0,hemi:[0xffffff,0xb09a7a,1.6],sun:[0xfff6e8,2.5],ground:std({map:noiseT('#e0b67a',.16,16)}),wall:std({color:0xe8d6b8}),wallH:0},
+    tower:{sky:['#e9a45a','#f8e3b4'],fog:0xe6c79a,hemi:[0xfff0d6,0x8a6a40,.85],sun:[0xffe0b0,1.5],ground:std({map:noiseT('#d4b07a',.16,20)}),wall:std({color:0xb08a5a}),wallH:0},
     tomb:{sky:['#120c07','#1d140b'],fog:0x150e07,hemi:[0xffd0a0,0x2a170a,.42],sun:[0xffc890,.22],ground:std({map:tx((x,n)=>{x.fillStyle='#8a7050';x.fillRect(0,0,n,n);const r=rnd(7);
       for(let i=0;i<4;i++)for(let j=0;j<4;j++){const k=r();x.fillStyle='rgb('+(128+k*30|0)+','+(102+k*26|0)+','+(70+k*18|0)+')';x.fillRect(i*64+2,j*64+2,60,60);for(let q=0;q<60;q++){x.fillStyle='rgba(0,0,0,'+r()*.12+')';x.fillRect(i*64+2+r()*58,j*64+2+r()*58,3,3)}}
       x.strokeStyle='rgba(40,25,10,.8)';x.lineWidth=3;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,n);x.stroke();x.beginPath();x.moveTo(0,i*64);x.lineTo(n,i*64);x.stroke()}},20)}),wall:std({color:0xb08a5a}),wallH:0},
@@ -2502,9 +2514,9 @@ function buildArena(mapId){
   }[mapId];
   if(mapId==='neon')TH.ground.emissiveMap=TH.ground.map;
   const sky=new T.Mesh(new T.SphereGeometry(150,24,12),new T.MeshBasicMaterial({map:skyTex(...TH.sky),side:T.BackSide,fog:false,depthWrite:false}));sc.add(sky);sc.background=new T.Color(TH.sky[1]);
-  sc.fog=new T.Fog(TH.fog,mapId==='neon'?18:mapId==='tomb'?5:mapId==='beach'||mapId==='town'||mapId==='bombsite'?45:30,mapId==='tomb'?38:mapId==='neon'?60:mapId==='beach'?190:mapId==='town'||mapId==='bombsite'?300:110);
+  sc.fog=new T.Fog(TH.fog,mapId==='neon'?18:mapId==='tomb'?5:mapId==='tower'?40:mapId==='beach'||mapId==='town'||mapId==='bombsite'?45:30,mapId==='tomb'?38:mapId==='tower'?170:mapId==='neon'?60:mapId==='beach'?190:mapId==='town'||mapId==='bombsite'?300:110);
   const hemi=new T.HemisphereLight(TH.hemi[0],TH.hemi[1],TH.hemi[2]);sc.add(hemi);const sun=new T.DirectionalLight(TH.sun[0],TH.sun[1]);sun.position.set(18,mapId==='roof'?10:30,8);sc.add(sun);
-  const HF=mapId==='bombsite'?54:mapId==='tomb'?40:45;const g=new T.Mesh(new T.PlaneGeometry(HF*2+1,HF*2+1),TH.ground);TH.ground.map.repeat.multiplyScalar(1.5);g.rotation.x=-Math.PI/2;sc.add(g);
+  const HF=mapId==='bombsite'?54:mapId==='tomb'?40:mapId==='tower'?26:45;const g=new T.Mesh(new T.PlaneGeometry(HF*2+1,HF*2+1),TH.ground);TH.ground.map.repeat.multiplyScalar(1.5);g.rotation.x=-Math.PI/2;sc.add(g);
   const solid=[],col=[],anim=[];let kit=[],V_BS=null;
   const block=(w,h,d,mat,x,z,y=0,ry=0,noShadow)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);m.rotation.y=ry;sc.add(m);solid.push(m);
     const W2=(ry?d:w)/2,D2=(ry?w:d)/2;col.push([x-W2,x+W2,z-D2,z+D2,y,y+h]);
@@ -2540,7 +2552,7 @@ function buildArena(mapId){
     const dune=std({color:0xd9bf8e});for(let i=0;i<14;i++){const a=i/14*6.283,d=HF+22+(i%3)*12;deco(new T.SphereGeometry(10+(i%4)*4,16,8,0,6.283,0,1.4),dune,Math.cos(a)*d,-5,Math.sin(a)*d)}
   }else if(mapId==='beach'){
   }else if(mapId==='town'){
-  }else if(mapId==='bombsite'||mapId==='tomb'){
+  }else if(mapId==='bombsite'||mapId==='tomb'||mapId==='tower'){
   }else{
     const blk=std({color:0x11132a,roughness:.4,metalness:.5});
     const glow=(m,c)=>{const e=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineBasicMaterial({color:c,toneMapped:false}));e.position.copy(m.position);e.rotation.copy(m.rotation);sc.add(e)};
@@ -2584,7 +2596,7 @@ function buildArena(mapId){
       deco(new T.BoxGeometry(3.4,.1,3.4),neon?std({color:color,emissive:color,emissiveIntensity:.4}):std({color:mapId==='desert'||mapId==='town'?0xc2a070:mapId==='beach'?0xc9a66b:0x3c4248,roughness:.9}),x,5.7,z);for(const a of [-1.5,1.5])for(const b of [-1.5,1.5])deco(new T.BoxGeometry(.1,2.1,.1),tm,x+a,4.65,z+b);
     };
     const both=(x,z,f)=>{f(x,z,1);f(-x,-z,-1)};
-    if(mapId==='bombsite'||mapId==='tomb'){}else if(mapId==='beach')both(22,14,(x,z,s)=>tower(x,z,-s,0));else both(26,0,(x,z,s)=>tower(x,z,-s,s>0?0xff2fa8:0x22e5ff));
+    if(mapId==='bombsite'||mapId==='tomb'||mapId==='tower'){}else if(mapId==='beach')both(22,14,(x,z,s)=>tower(x,z,-s,0));else both(26,0,(x,z,s)=>tower(x,z,-s,s>0?0xff2fa8:0x22e5ff));
     if(mapId==='yard'){
       const cols=[0xc8102e,0xf2f2f2,0x1f4fa3,0x222326,0xf5b800,0x2e7d4f];let k=0;
       for(const [x,z] of [[20.5,9.5],[23.6,9.5],[26.7,9.5],[20.5,-12],[23.6,-12]])both(x,z,(a,b)=>car(a,b,true,cols[k++%cols.length]));
@@ -2772,6 +2784,57 @@ function buildArena(mapId){
        const dn=F({color:0xe0b57c});for(let i=0;i<12;i++){const a=i/12*6.283+.2,d=HF+22+(i%3)*10;deco(new T.SphereGeometry(10+(i%4)*4,14,8,0,6.283,0,1.4),dn,Math.cos(a)*d,-5,Math.sin(a)*d)}}
       kit=[(x,z,s,k)=>house(x,z,5+(k%2),5,3.2,['n','s','e','w'][k%4],k%3===0?[3,3,2.6,0,0]:null,[awnR,awnP,null][k%3]),(x,z,s,k)=>winWall(x,z,5,k%2===0),
         (x,z,s,k)=>stall(x,z,k%2?awnR:awnP,k%2===0),(x,z)=>{palmT(x,z);palmT(x+2.4,z+1.5)},(x,z)=>{block(1.1,1.1,1.1,woodL,x,z);block(1.1,1.1,1.1,woodL,x+1.15,z);block(1.1,1.1,1.1,woodL,x,z,1.1)}];
+    }else if(mapId==='tower'){
+      // ---- Tower of Ra: round tower, ground + 3 floors joined by spiral stairs along the wall. Top floor is open to the sky ----
+      const R=22,FH=4.5,NF=3,RI=[0,7,8.5,10],STEPS=11,DA=.066,RISE=FH/STEPS,A0=[0,2.1,4.2],SPAN=STEPS*DA,SR0=18.1,SR1=21.7;
+      const ang=(x,z)=>{let a=Math.atan2(-z,x);return a<0?a+Math.PI*2:a},inArc=(a,a0,a1)=>{a=((a-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return a<=a1-a0};
+      const F=o=>std(Object.assign({flatShading:true},o)),inv=new T.MeshBasicMaterial({visible:false});
+      const stoneT=tx((x,n)=>{x.fillStyle='#c49a62';x.fillRect(0,0,n,n);const r=rnd(21);for(let j=0;j<8;j++)for(let i=0;i<4;i++){const k=r();x.fillStyle='rgb('+(186+k*30|0)+','+(144+k*26|0)+','+(94+k*20|0)+')';x.fillRect(i*64+(j%2)*32+2,j*32+2,60,28)}
+        for(let i=0;i<2500;i++){x.fillStyle='rgba(60,35,10,'+r()*.12+')';x.fillRect(r()*n,r()*n,2,2)}},1);
+      const tileT=tx((x,n)=>{x.fillStyle='#7a5a36';x.fillRect(0,0,n,n);const r=rnd(9);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const k=r();x.fillStyle='rgb('+(170+k*30|0)+','+(132+k*24|0)+','+(86+k*18|0)+')';x.fillRect(i*64+2,j*64+2,60,60)}
+        x.strokeStyle='rgba(150,90,30,.6)';x.lineWidth=4;x.beginPath();x.arc(n/2,n/2,n*.3,0,6.3);x.stroke()},1);
+      const wallM=std({map:stoneT,roughness:.95,side:T.DoubleSide}),floorM=std({map:tileT,roughness:.9,side:T.DoubleSide}),edgeM=F({color:0x9a7448}),gold=std({color:0xd9a93a,metalness:.8,roughness:.3}),lapis=std({color:0x1f3f9a,roughness:.5});
+      stoneT.repeat.set(16,4);tileT.repeat.set(9,9);
+      // outer wall (visual) + a ring of invisible colliders around it
+      deco(new T.CylinderGeometry(R,R,FH*NF+3.2,72,1,true),wallM,0,(FH*NF+3.2)/2,0);
+      for(let i=0;i<36;i++){const a=i/36*Math.PI*2;deco(new T.BoxGeometry(1.4,.9,1),F({color:0xb58c58}),Math.cos(a)*R,FH*NF+3.6,-Math.sin(a)*R).rotation.y=a+Math.PI/2}
+      for(let x=-HF;x<HF;x+=1.5)for(let z=-HF;z<HF;z+=1.5){const r=Math.hypot(x+.75,z+.75);if(r>R+.15&&r<R+2.6)block(1.5,FH*NF+3.5,1.5,inv,x+.75,z+.75,0,0,true)}
+      // floors: smooth ring you see, 1 m collider tiles merged into strips (holes for the atrium and the stairwell)
+      const hole=(k,a)=>k>0&&inArc(a,A0[k-1]-.06,A0[k-1]+SPAN-.035);
+      for(let k=1;k<=NF;k++){const y=k*FH,ri=RI[k];
+        for(let zi=-R;zi<R;zi++){let run=null;const flush=()=>{if(run){block(run[1]-run[0],.3,1,inv,(run[0]+run[1])/2,zi+.5,y-.3,0,true);run=null}};
+          for(let xi=-R;xi<=R;xi++){const x=xi+.5,z=zi+.5,r=Math.hypot(x,z),ok=xi<R&&r>=ri+.15&&r<=R-.1&&!(r>SR0-.3&&hole(k,ang(x,z)));if(ok){if(!run)run=[xi,xi+1];else run[1]=xi+1}else flush()}flush()}
+        const a0=A0[k-1]+SPAN-.035,a1=A0[k-1]-.06+Math.PI*2-a0;
+        const inner=deco(new T.RingGeometry(ri,SR0-.3,72,1),floorM,0,y,0);inner.rotation.x=-Math.PI/2;
+        const outer=deco(new T.RingGeometry(SR0-.3,R,72,1,a0,a1),floorM,0,y,0);outer.rotation.x=-Math.PI/2;
+        deco(new T.CylinderGeometry(ri,ri,.3,72,1,true),edgeM,0,y-.15,0);
+        const trim=deco(new T.TorusGeometry(ri+.05,.06,6,72),gold,0,y+.02,0);trim.rotation.x=Math.PI/2;
+        // columns hold up each floor at its inner edge
+        for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,cr=ri+.9;const c=block(.9,FH-.3,.9,F({color:0xd2ad74}),Math.cos(a)*cr,-Math.sin(a)*cr,y-FH,0,k>1);deco(new T.BoxGeometry(1.2,.3,1.2),lapis,Math.cos(a)*cr,y-.45,-Math.sin(a)*cr)}}
+      // spiral stairs: three flights placed around the wall so you cross each floor to reach the next
+      const stepM=F({color:0xc8a26c});
+      for(let k=0;k<NF;k++)for(let i=0;i<STEPS;i++){const a=A0[k]+(i+.5)*DA,top=k*FH+(i+1)*RISE,base=k*FH;
+        for(const r of [18.7,19.9,21.1])block(1.2,top-base,1.2,inv,Math.cos(a)*r,-Math.sin(a)*r,base,0,true);
+        const st=deco(new T.BoxGeometry(SR1-SR0,top-base,1.45),stepM,Math.cos(a)*19.9,base+(top-base)/2,-Math.sin(a)*19.9);st.rotation.y=a}
+      // ground floor: Ra obelisk and sun disk in the middle, braziers, cover
+      block(3.2,1,3.2,F({color:0xb38a56}),0,0);block(1.6,9,1.6,F({color:0xd8b27a}),0,0,1);deco(new T.ConeGeometry(1.15,1.6,4),gold,0,10.8,0).rotation.y=Math.PI/4;
+      {const disk=deco(new T.TorusGeometry(1.6,.18,10,40),gold,0,6.5,-.9);const sunM=new T.MeshBasicMaterial({color:0xffb23a,toneMapped:false});deco(new T.CircleGeometry(1.4,32),sunM,0,6.5,-.82)}
+      const fires=[];
+      for(let i=0;i<6;i++){const a=i/6*Math.PI*2,x=Math.cos(a)*4.6,z=-Math.sin(a)*4.6;block(.7,1,.7,F({color:0x3a2a1a}),x,z);deco(new T.CylinderGeometry(.5,.3,.3,10),gold,x,1.15,z);
+        const fl=new T.Mesh(new T.ConeGeometry(.26,.8,8),new T.MeshBasicMaterial({color:0xff9a30,toneMapped:false}));fl.position.set(x,1.65,z);sc.add(fl);fires.push(fl)}
+      const crate=(x,z,y=0)=>block(1.2,1.2,1.2,F({color:0x7a5534,map:woodT}),x,z,y);
+      for(let k=0;k<=NF;k++){const ri=RI[k]||6;for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.8+k*.5,r=(ri+SR0)/2;const x=Math.cos(a)*r,z=-Math.sin(a)*r;
+        if(i%2){crate(x,z,k*FH);crate(x+1.25,z,k*FH)}else{block(2.4,1,1.2,F({color:0xb58c58}),x,z,k*FH);deco(new T.BoxGeometry(2.5,.12,1.3),lapis,x,k*FH+1.06,z)}}}
+      // torches on the wall of every floor
+      for(let k=0;k<=NF;k++)for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31,x=Math.cos(a)*(R-.25),z=-Math.sin(a)*(R-.25),y=k*FH+2.4;deco(new T.BoxGeometry(.14,.5,.14),F({color:0x2a2018}),x,y,z);
+        const fl=new T.Mesh(new T.ConeGeometry(.12,.38,8),new T.MeshBasicMaterial({color:0xffa030,toneMapped:false}));fl.position.set(x*.985,y+.45,z*.985);sc.add(fl);fires.push(fl)}
+      for(let k=0;k<NF;k++){const l=new T.PointLight(0xffa050,40,22,1.5);l.position.set(0,k*FH+3.2,-12);sc.add(l);const l2=l.clone();l2.position.set(0,k*FH+3.2,12);sc.add(l2)}
+      // desert outside: pyramids on the horizon
+      {const pm=F({color:0xd9b27a});for(const [x,z,s2] of [[-90,-70,30],[-60,-110,22],[100,-60,26],[80,95,34],[-110,60,20]]){const pyr=deco(new T.ConeGeometry(s2,s2*.9,4),pm,x,s2*.45,z);pyr.rotation.y=Math.PI/4}}
+      anim.push((t)=>{for(let i=0;i<fires.length;i++)fires[i].scale.set(1,.8+.3*Math.abs(Math.sin(t*9+i*1.7)),1)});
+      const sp={blue:[],red:[]};for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.4;sp.blue.push([Math.cos(a)*13,-Math.sin(a)*13]);sp.red.push([Math.cos(a+.2)*15.5,-Math.sin(a+.2)*15.5])}
+      const loot=[];for(let k=0;k<=NF;k++)for(let i=0;i<5;i++){const a=i/5*Math.PI*2+k*.7+.15,r=k?(RI[k]+SR0)/2+1.2:11;loot.push([Math.cos(a)*r,k*FH,-Math.sin(a)*r])}
+      V_BS={loot,sites:null,spawns:sp,pads:[['LT:AMMO',Math.cos(1)*10,-Math.sin(1)*10],['LT:HEAL',Math.cos(2.6)*10,-Math.sin(2.6)*10],['LT:ARMOR',Math.cos(3.8)*10,-Math.sin(3.8)*10],['LT:SHIELD',Math.cos(5)*10,-Math.sin(5)*10],['LT:AIRSTRIKE',Math.cos(.2)*16,-Math.sin(.2)*16]]};
     }else if(mapId==='tomb'){
       // ---- Pharaoh's Tomb: inside a pyramid. Grand burial chamber in the middle, entrance hall (B) north, mummy crypt (R) south ----
       const GRID=['####################','#L..#.B.B..B.B.#..L#','#...#..........#...#','#.U.###..TT..###.U.#','#.......#....#.....#','###.###.#....#.###.#','#.....#P......P#...#','#.A...#........#.A.#','#.....T...SS...T...#','#L....#........#..L#','###.###P......P###.#','#.........##.......#','#.G.#.........#..G.#','#...#.###..###.#...#','#.L.#.#R.S.S.R.#.L.#','#...#.#R.....R.#...#','#.......U...U......#','####################'];
@@ -2891,7 +2954,7 @@ function buildArena(mapId){
         (x,z,s,k)=>{for(const [a,b] of [[0,0],[1.15,0],[0,1.15]]){const m=block(1.1,1.1,1.1,blk,x+a,z+b,0,0,true);edge(m,0x22e5ff)}}];
     }
     // ---- the big outer ring: filled from each map's own kit, mirrored so both teams get the same cover ----
-    if(mapId!=='bombsite'&&mapId!=='tomb')both(22,-38,(x,z,s)=>tower(x,z,s,neon?0x22e5ff:0));
+    if(mapId!=='bombsite'&&mapId!=='tomb'&&mapId!=='tower')both(22,-38,(x,z,s)=>tower(x,z,s,neon?0x22e5ff:0));
     {const r=rnd(mapId.length*97+11),free=(x,z,R)=>!col.some(c=>x+R>c[0]&&x-R<c[1]&&z+R>c[2]&&z-R<c[3]&&c[5]<40);
      for(let x=-HF+4;x<=HF-4;x+=6.4)for(let z=2;z<=HF-4;z+=6.4){
        if(Math.max(Math.abs(x),Math.abs(z))<31||!kit.length)continue;if(Math.abs(x)<15&&z>HF-10)continue;
@@ -2944,7 +3007,7 @@ function buildArena(mapId){
    if(q){sun.intensity*=1.5;hemi.intensity*=.62;sc.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.35})}
    if(mapId!=='neon'&&mapId!=='tomb'){const st=canvasTex(128,(x,n)=>{const gr=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.18,'rgba(255,245,200,.9)');gr.addColorStop(.45,'rgba(255,220,150,.25)');gr.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=gr;x.fillRect(0,0,n,n)},null,1);
      const sp=new T.Sprite(new T.SpriteMaterial({map:st,fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));const d=sun.position.clone().normalize().multiplyScalar(135);sp.position.copy(d);sp.scale.setScalar(mapId==='roof'?40:28);sc.add(sp)}}
-  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null};return V;
+  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null,loot:V_BS&&V_BS.loot?V_BS.loot:null};return V;
 }
 // Phones slow down with many separate objects, so join every still object that shares a material into one mesh.
 function mergeStatic(sc,solid){
@@ -2964,6 +3027,7 @@ function mergeStatic(sc,solid){
 }
 // obstacles block you unless you're standing higher than them; you can stand on anything you can reach
 function blocked(x,z,y=0){const L=(V.half||18)-.4;if(Math.abs(x)>L||Math.abs(z)>L)return true;for(const c of V.col)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR&&c[5]>y+.45&&c[4]<y+1.7)return true;return false}
+function ceilAt(x,z,y){let c=1e9;for(const k of V.col)if(x>k[0]-PR*.6&&x<k[1]+PR*.6&&z>k[2]-PR*.6&&z<k[3]+PR*.6&&k[4]>=y+1.3&&k[4]<c)c=k[4];return c}
 function groundAt(x,z,y){let g=0;for(const c of V.col)if(x>c[0]-PR*.6&&x<c[1]+PR*.6&&z>c[2]-PR*.6&&z<c[3]+PR*.6&&c[5]<=y+.45&&c[5]>g)g=c[5];return g}
 function vSpawn(){
   const t=!S.practice&&teamMode()?teamOf(myId):null,list=t?V.spawns[t]:[...V.spawns.blue,...V.spawns.red],s=list[Math.floor(Math.random()*list.length)];
@@ -3143,7 +3207,7 @@ function vFrame(now,dt,W,H){
   if(PL.moving){const spd=(mag>.85?5:3.2*Math.min(1,mag/.6))*(adsT>.5?.55:1)*(PL.crouch?.5:1)*((GUNS[S.gun]||{}).mv||1)*mumMv()*dt,sn=Math.sin(PL.yaw),cs=Math.cos(PL.yaw);
     const mx=(cs*fx+sn*fz)/raw*spd,mz=(-sn*fx+cs*fz)/raw*spd;
     if(!blocked(PL.x+mx,PL.z,PL.y))PL.x+=mx;if(!blocked(PL.x,PL.z+mz,PL.y))PL.z+=mz;if(PL.ground)PL.bob+=dt*(mag>.85?13:9)}
-  {const gnd=groundAt(PL.x,PL.z,PL.y);PL.vy-=18*dt;PL.y+=PL.vy*Math.min(dt,.05);if(PL.y<=gnd){PL.y=gnd;PL.vy=0;PL.ground=true}else PL.ground=PL.y-gnd<.02}
+  {const gnd=groundAt(PL.x,PL.z,PL.y);PL.vy-=18*dt;if(PL.vy>0&&PL.y+1.8+PL.vy*Math.min(dt,.05)>ceilAt(PL.x,PL.z,PL.y))PL.vy=0;PL.y+=PL.vy*Math.min(dt,.05);if(PL.y<=gnd){PL.y=gnd;PL.vy=0;PL.ground=true}else PL.ground=PL.y-gnd<.02}
   if(SET.gyroAim&&now-(MOT.t||0)<200&&!S.dead){const g=.9*(SET.gyroSens||1)*(adsT>.5?(SET.adsSens||.8):1);PL.yaw+=MOT.yaw*dt*Math.PI/180*g;PL.pitch=Math.max(-1.25,Math.min(1.25,PL.pitch+MOT.pitch*dt*Math.PI/180*g))}
   const cam=V.cam;cam.aspect=W/H;cam.fov=70/Z;cam.updateProjectionMatrix();
   const spec=S.dead&&S.specId&&ROS[S.specId]&&ROS[S.specId].pos;
@@ -3761,28 +3825,31 @@ $('iosOk').onclick=()=>{$('iosHelp').hidden=true};
 /* ================= Mummy Mode ================= */
 // Everyone starts human. After WAIT ms the host raises ~1 in 4 players as host mummies with a huge HP pool.
 // A mummy's claw (the knife) turns a human into a mummy. Dead mummies stay down. Humans win at the timer or when no mummy is left.
-const MUMMY={WAIT:15000,ROUND:150000,BREAK:6000,GOAL:3,HOST_HP:2500,HOST_PER:1500,INF_HP:1200,INF_PER:300,REGEN_DELAY:5000,REGEN:.015,KB:.12,KB_MAX:9,JUMP:8.6,
+const MUMMY={WAIT:15000,ROUND:300000,BREAK:6000,GOAL:3,HOST_HP:2500,HOST_PER:1500,INF_HP:1200,INF_PER:300,REGEN_DELAY:5000,REGEN:.015,KB:.2,KB_MAX:16,KB_DECAY:3.5,JUMP:8.6,
+  BAZ_FIRST:15000,BAZ_EVERY:40000,BAZ_AMMO:3,BOOM_R:6,BOOM_DMG:500,FLY_R:7.5,
   CLS:{anubis:{n:'Anubis',icon:'🐺',pw:'POUNCE',cd:8000,d:'Jackal head, fastest mummy. Pounce leaps you 9 m forward.',hp:1},
        wraith:{n:'Sand Wraith',icon:'🌪️',pw:'SANDSTORM',cd:15000,d:'Dark and half see-through. Sandstorm blinds every human within 12 m.',hp:.9},
        pharaoh:{n:'Pharaoh',icon:'👑',pw:'WARD',cd:16000,d:'Gold headdress, 30% more HP. Ward blocks 75% damage for 4 s and heals 15%.',hp:1.3}}};
-const MUM={dash:null,kb:[0,0],ward:0,lastHurt:0,cd:0,regenT:0,fx:[],picked:false,pickT:0,was:'',rise:0,end:0,gun0:null};
+const MUM={fly:[0,0],rockets:[],booms:new Set(),rid:0,bazObj:null,bazAsk:0,gunPrev:null,fx2:[],dash:null,kb:[0,0],ward:0,lastHurt:0,cd:0,regenT:0,fx:[],picked:false,pickT:0,was:'',rise:0,end:0,gun0:null};
 const isMummy=id=>HS.mode==='mummy'&&!S.practice&&ROS[id]&&ROS[id].team==='red';
 const mumClsOf=id=>HS.mode==='mummy'&&ROS[id]&&ROS[id].team==='red'?((HS.mum&&HS.mum[id]&&HS.mum[id].cls)||'anubis'):'';
 function mumMv(){if(!isMummy(myId))return 1;return mumClsOf(myId)==='anubis'?1.2:1.1}
 // ---- host: rounds. Each round everyone starts human; after WAIT some rise; round ends when a side is wiped or time runs out ----
 function mumMakeMax(id,humans){const u=HS.mum[id];return Math.round(u.base*MUMMY.CLS[u.cls||'anubis'].hp)}
 function mumRoundBegin(){const now=Date.now();for(const p of players())Object.assign(p,{team:'blue',dead:false,hp:MAXHP});
-  Object.assign(HS,{mum:{},mumOn:false,mumBreak:false,mumAt:now+MUMMY.WAIT,roundEnd:now+MUMMY.WAIT+MUMMY.ROUND,sentAt:now})}
+  Object.assign(HS,{baz:null,mum:{},mumOn:false,mumBreak:false,mumAt:now+MUMMY.WAIT,roundEnd:now+MUMMY.WAIT+MUMMY.ROUND,sentAt:now})}
 function mumHostStart(){HS.rounds={blue:0,red:0};HS.round=1;HS.goal=MUMMY.GOAL;HS.rw={};HS.limit=864e5;mumRoundBegin()}
 function mumHostTick(){
   const now=Date.now();if(HS.mumBreak)return true;
   if(!HS.mumOn&&now>=HS.mumAt){
     const ps=players().filter(p=>!p.dead),sh=ps.slice().sort(()=>Math.random()-.5),k=Math.max(1,Math.floor(ps.length/4)),ids=[];
     sh.slice(0,k).forEach(p=>{p.team='red';ids.push(p.id)});const humans=ps.length-k;HS.mumOn=true;
+    HS.bazNext=now+MUMMY.BAZ_FIRST;
     for(const id of ids){HS.mum[id]={cls:'anubis',host:1,base:MUMMY.HOST_HP+MUMMY.HOST_PER*humans};HS.mum[id].max=mumMakeMax(id);ROS[id].hp=HS.mum[id].max}
     HS.sentAt=now;toAll({t:'mumturn',ids,ros:ROS,hs:HS});return true;
   }
-  if(HS.mumOn){const w=mumWin();if(w){mumRoundEnd(w,w==='blue'?'rest':'took');return true}}
+  if(HS.mumOn){const w=mumWin();if(w){mumRoundEnd(w,w==='blue'?'rest':'took');return true}
+    if(!HS.baz&&now>=(HS.bazNext||0)){const pts=(V&&V.loot)||(V?[...V.spawns.blue,...V.spawns.red].map(q=>[q[0],0,q[1]]):[[0,0,0]]),q=pts[Math.floor(Math.random()*pts.length)];HS.bazN=(HS.bazN||0)+1;HS.baz={id:HS.bazN,x:q[0],y:q[1],z:q[2]};toAll({t:'baz',hs:HS})}}
   if(now>=HS.roundEnd)mumRoundEnd(players().some(p=>p.team==='blue')?'blue':'red','time');
   return true;
 }
@@ -3802,6 +3869,8 @@ function mumOnKill(v,vid,K){
   return null;
 }
 function mumHostMsg(m,from,me){
+  if(m.t==='bazget'&&HS.mode==='mummy'&&HS.baz&&HS.baz.id===m.id&&me.team==='blue'&&!me.dead&&!HS.mumBreak){HS.baz=null;HS.bazNext=Date.now()+MUMMY.BAZ_EVERY;toAll({t:'bazgot',who:from,hs:HS});return true}
+  if((m.t==='rocket'||m.t==='rboom')&&HS.mode==='mummy'&&roomStarted){toAll(Object.assign({},m,{from}));return true}
   if(m.t==='mumcls'&&HS.mode==='mummy'&&HS.mum&&HS.mum[from]&&MUMMY.CLS[m.c]){const u=HS.mum[from],full=me.hp>=u.max-1;u.cls=m.c;u.max=mumMakeMax(from);if(full||me.hp>u.max)me.hp=u.max;toAll({t:'mumcls',id:from,hs:HS,ros:ROS});return true}
   if(m.t==='mumsk'&&roomStarted&&HS.mode==='mummy'&&me.team==='red'&&!me.dead&&HS.mum&&HS.mum[from]){
     const u=HS.mum[from],c=MUMMY.CLS[u.cls||'anubis'],now=Date.now();if(now-(u.skT||0)<c.cd*.8)return true;u.skT=now;
@@ -3814,7 +3883,7 @@ function mumHostMsg(m,from,me){
 function mumClock(){const off=performance.now()-(Date.now()-(HS.sentAt||Date.now()));MUM.rise=performance.now()+((HS.mumAt||0)-(HS.sentAt||Date.now()));MUM.end=performance.now()+((HS.roundEnd||0)-(HS.sentAt||Date.now()))}
 function mumRoundReset(first){
   MUM.picked=false;MUM.cd=0;MUM.ward=0;MUM.kb=[0,0];MUM.dash=null;MUM.was='';$('mumPick').hidden=true;clearInterval(MUM.pickT);mumClock();
-  if(first)MUM.gun0=S.gun&&S.gun!=='knife'?S.gun:null;else if(MUM.gun0&&S.gun==='knife'&&VM)equip(MUM.gun0);
+  S.mag.bazooka=0;MUM.fly=[0,0];if(first)MUM.gun0=S.gun&&S.gun!=='knife'&&S.gun!=='bazooka'?S.gun:null;else if(MUM.gun0&&(S.gun==='knife'||S.gun==='bazooka')&&VM)equip(MUM.gun0);
   setTimeout(()=>{banner((first?'':'ROUND '+(HS.round||1)+' · ')+'THE MUMMIES RISE IN '+Math.round(MUMMY.WAIT/1000)+'s');speak(first?'The curse awakens. Find a place to hold':'Round '+(HS.round||1))},first?600:200);
 }
 function mumMatchStart(){mumRoundReset(true)}
@@ -3823,6 +3892,10 @@ function mumClient(m){
     if(me){S.hp=maxHp();send({t:'hp',hp:S.hp});applyRole();banner('YOU ROSE AS A MUMMY');speak('You are a mummy. Infect them all');mumPick()}
     else{banner((m.ids.length>1?m.ids.length+' MUMMIES HAVE':nameOf(m.ids[0]).toUpperCase()+' HAS')+' RISEN · RUN!');speak('The mummies have risen')}
     for(const id of m.ids){const a=id===myId?null:AV[id];mumScream(a?a.g.position.x:PL.x,a?a.g.position.z:PL.z,true)}hud();return true}
+  if(m.t==='baz'){if(!isMummy(myId)){toast('A BAZOOKA has dropped! Find the gold beam');beep(880,.15,'square',1320)}return true}
+  if(m.t==='bazgot'){if(m.who===myId){if(S.gun!=='bazooka')MUM.gunPrev=S.gun;S.mag.bazooka=MUMMY.BAZ_AMMO;equip('bazooka');banner('BAZOOKA · '+MUMMY.BAZ_AMMO+' ROCKETS');speak('Bazooka')}else toast(nameOf(m.who)+' grabbed the bazooka');return true}
+  if(m.t==='rocket'){if(m.from!==myId)mumRocketSpawn(m.id,m.o,m.d,false,m.from);return true}
+  if(m.t==='rboom'){if(!MUM.booms.has(m.id))mumBoom(m.id,m.p,m.from);return true}
   if(m.t==='mumcls'){if(m.id===myId&&!S.dead){S.hp=Math.min(maxHp(),Math.max(S.hp,(ROS[myId]||{}).hp||0));hud()}return true}
   if(m.t==='mumfx'){mumFx(m.id,m.k);if(m.id!==myId&&!isMummy(myId)){const nm=nameOf(m.id);if(m.k==='wraith')toast(nm+' summoned a sandstorm!');else if(m.k==='pharaoh')toast(nm+' raised a ward')}return true}
   if(m.t==='mumres'){const mine=teamOf(myId)===m.w,r=HS.rounds||{blue:0,red:0};
@@ -3847,7 +3920,7 @@ function mumPick(){
 function mumTakeHit(d,from){
   if(!isMummy(myId))return d;const now=performance.now();MUM.lastHurt=now;
   // guns push mummies back, harder for bigger hits
-  const sh=from&&ROS[from]&&ROS[from].pos;if(sh&&d>0){let dx=PL.x-sh[0],dz=PL.z-sh[1];const l=Math.hypot(dx,dz)||1;const k=Math.min(MUMMY.KB_MAX,d*MUMMY.KB)*(now<MUM.ward?.4:1);MUM.kb[0]+=dx/l*k;MUM.kb[1]+=dz/l*k}
+  const sh=from&&ROS[from]&&ROS[from].pos;if(sh&&d>0){let dx=PL.x-sh[0],dz=PL.z-sh[1];const l=Math.hypot(dx,dz)||1;const k=Math.min(MUMMY.KB_MAX,d*MUMMY.KB)*(now<MUM.ward?.4:1);MUM.kb[0]+=dx/l*k;MUM.kb[1]+=dz/l*k;if(d>=40&&PL.ground){PL.vy=Math.max(PL.vy,2.6);PL.ground=false}}
   if(now<MUM.ward)d=Math.round(d*.25);return d;
 }
 function mumSkill(){
@@ -3875,6 +3948,7 @@ function mumFrame(now,dt){
   const t=now/1000;for(const id in AV){const a=AV[id];if(a.mr&&ROS[id])mumAnimate(a,ROS[id],t,dt)}
   const on=HS.mode==='mummy'&&!S.practice&&S.on,me=on&&isMummy(myId);
   if(on&&now-(MUM.hudT||0)>1000){MUM.hudT=now;hud()}
+  if(on)mumBazFrame(now,dt);
   $('mumTint').hidden=!me||S.ended;const b=$('bMum');
   if(!LE.on)b.hidden=!me||S.dead||S.ended;
   if(!me){if(!$('mumPick').hidden&&!on)$('mumPick').hidden=true;MUM.dash=null;MUM.kb=[0,0];return}
@@ -3882,7 +3956,7 @@ function mumFrame(now,dt){
   const left=Math.max(0,MUM.cd-now);b.classList.toggle('cd',left>0);$('bMumCd').style.height=(left/c.cd*100)+'%';
   const mv=(vx,vz)=>{const mx=vx*dt,mz=vz*dt;if(!blocked(PL.x+mx,PL.z,PL.y))PL.x+=mx;if(!blocked(PL.x,PL.z+mz,PL.y))PL.z+=mz};
   if(MUM.dash){if(now>MUM.dash.until||S.dead)MUM.dash=null;else mv(MUM.dash.vx,MUM.dash.vz)}
-  if(!S.dead&&(MUM.kb[0]||MUM.kb[1])){mv(MUM.kb[0],MUM.kb[1]);const f=Math.exp(-7*dt);MUM.kb[0]*=f;MUM.kb[1]*=f;if(Math.hypot(MUM.kb[0],MUM.kb[1])<.05)MUM.kb=[0,0]}
+  if(!S.dead&&(MUM.kb[0]||MUM.kb[1])){mv(MUM.kb[0],MUM.kb[1]);const f=Math.exp(-MUMMY.KB_DECAY*dt);MUM.kb[0]*=f;MUM.kb[1]*=f;if(Math.hypot(MUM.kb[0],MUM.kb[1])<.05)MUM.kb=[0,0]}
   if(!S.dead&&now-MUM.lastHurt>MUMMY.REGEN_DELAY&&S.hp<maxHp()){S.hp=Math.min(maxHp(),S.hp+maxHp()*MUMMY.REGEN*dt);if(now-MUM.regenT>700){MUM.regenT=now;S.hp=Math.round(S.hp);send({t:'hp',hp:S.hp});hud()}}
 }
 function mumScore(t,sp){const r=HS.rounds||{blue:0,red:0};t.append(sp('sb','Humans '+r.blue),'  –  ',sp('sr',r.red+' Mummies'))}
@@ -3892,6 +3966,74 @@ function mumNote(){
   return '  ·  R'+(HS.round||1)+'  ·  '+h+' human'+(h===1?'':'s')+' vs '+z+' mumm'+(z===1?'y':'ies');
 }
 function mumTimeLeft(){return HS.mumBreak?0:Math.max(0,MUM.end-performance.now())}
+
+/* ---- Mummy Mode bazooka: random drop, flying rocket, explosion that blows mummies apart and throws everyone near it ---- */
+function mumBazEmpty(){if(S.gun==='bazooka'&&(S.mag.bazooka||0)<=0)equip(MUM.gunPrev&&MUM.gunPrev!=='bazooka'?MUM.gunPrev:(MUM.gun0||P.owned[0]||'pistol'))}
+function mumRocketFire(ix,iy){
+  const W=innerWidth,H=innerHeight;v2.set(ix/W*2-1,-(iy/H*2-1));rc.setFromCamera(v2,V.cam);const d=rc.ray.direction.clone(),o=rc.ray.origin.clone().addScaledVector(d,.9);
+  const id=myId+':'+(++MUM.rid);mumRocketSpawn(id,[o.x,o.y,o.z],[d.x,d.y,d.z],true,myId);send({t:'rocket',id,o:[+o.x.toFixed(2),+o.y.toFixed(2),+o.z.toFixed(2)],d:[+d.x.toFixed(3),+d.y.toFixed(3),+d.z.toFixed(3)]});
+  if(VM&&VM.warhead)VM.warhead.visible=(S.mag.bazooka||0)>0;S.kick=1.6;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+}
+let MUMSMOKE=null;const mumSmokeTex=()=>MUMSMOKE||(MUMSMOKE=canvasTex(64,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)}));
+function mumRocketSpawn(id,o,d,own,from){
+  if(!V||!V.scene)return;const g=new T.Group(),bm=new T.MeshStandardMaterial({color:0x4d5a30,roughness:.6});
+  const body=new T.Mesh(new T.CylinderGeometry(.06,.06,.5,10).rotateX(Math.PI/2),bm);g.add(body);const nose=new T.Mesh(new T.ConeGeometry(.06,.18,10).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0x8a8f96,metalness:.6,roughness:.4}));nose.position.z=.33;g.add(nose);
+  for(let i=0;i<4;i++){const f=new T.Mesh(new T.BoxGeometry(.005,.12,.12),bm);f.position.z=-.22;f.rotation.z=i*Math.PI/2;f.position.x=Math.cos(i*Math.PI/2)*.07;f.position.y=Math.sin(i*Math.PI/2)*.07;g.add(f)}
+  const fl=new T.Sprite(new T.SpriteMaterial({map:mumSmokeTex(),color:0xffa030,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));fl.scale.setScalar(.7);fl.position.z=-.4;g.add(fl);
+  const p=new T.Vector3(...o),v=new T.Vector3(...d).normalize().multiplyScalar(34);g.position.copy(p);g.lookAt(p.clone().add(v));V.scene.add(g);
+  MUM.rockets.push({id,g,p,v,own,from,t:0,smokeT:0,fl});if(master){const t=actx.currentTime;noise(t,.7,'bandpass',900,.8,.5);thump(t,120,40,.5,.5)}
+}
+function mumRocketStep(r,dt){
+  r.t+=dt;const step=r.v.length()*dt,dir=r.v.clone().normalize();
+  if(r.own){const hbs=[];for(const id in AV)if(id!==myId&&ROS[id]&&!ROS[id].dead)hbs.push(...AV[id].hb);rc.set(r.p,dir);rc.far=step+.15;const h=rc.intersectObjects([...V.solid,...hbs],false)[0];rc.far=Infinity;
+    let hit=h?h.point.clone().addScaledVector(dir,-.2):null;if(!hit&&r.p.y+dir.y*step<=.05)hit=r.p.clone().addScaledVector(dir,Math.max(0,(r.p.y-.05)/Math.max(1e-3,-dir.y)));
+    if(!hit&&r.t>3.5)hit=r.p.clone();if(hit){mumBoom(r.id,[hit.x,hit.y,hit.z],myId);send({t:'rboom',id:r.id,p:[+hit.x.toFixed(2),+hit.y.toFixed(2),+hit.z.toFixed(2)]});return false}}
+  else if(r.t>4)return false;
+  r.p.addScaledVector(r.v,dt);r.g.position.copy(r.p);r.fl.scale.setScalar(.55+Math.random()*.35);
+  r.smokeT-=dt;if(r.smokeT<=0){r.smokeT=.035;mumPuff(r.p.clone().addScaledVector(dir,-.45),.35,.9,0xbdb7aa,.55)}
+  return true;
+}
+function mumPuff(p,size,life,color,op,vel){const sp=new T.Sprite(new T.SpriteMaterial({map:mumSmokeTex(),color,transparent:true,depthWrite:false,opacity:op}));sp.position.copy(p);sp.scale.setScalar(size);V.scene.add(sp);
+  MUM.fx2.push({o:sp,t:0,life,upd:(f,dt)=>{const k=f.t/f.life;sp.material.opacity=op*(1-k);sp.scale.setScalar(size*(1+k*2.2));if(vel)sp.position.addScaledVector(vel,dt);else sp.position.y+=dt*.4}})}
+function mumBoom(id,pa,from){
+  MUM.booms.add(id);const ri=MUM.rockets.findIndex(r=>r.id===id);if(ri>=0){V.scene.remove(MUM.rockets[ri].g);MUM.rockets.splice(ri,1)}
+  const P0=new T.Vector3(...pa),R=MUMMY.BOOM_R;
+  // fireball, flash, sparks, smoke
+  const fb=new T.Mesh(new T.SphereGeometry(1,18,12),new T.MeshBasicMaterial({color:0xffa83a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));fb.position.copy(P0);V.scene.add(fb);
+  MUM.fx2.push({o:fb,t:0,life:.5,upd:(f,dt)=>{const k=f.t/f.life;fb.scale.setScalar(.5+R*.75*Math.sqrt(k));fb.material.opacity=1-k;fb.material.color.setHSL(.09-k*.07,1,.6-k*.3)}});
+  const L=new T.PointLight(0xffa040,400,R*4,1.6);L.position.copy(P0);V.scene.add(L);MUM.fx2.push({o:L,t:0,life:.35,upd:(f)=>{L.intensity=400*(1-f.t/f.life)}});
+  {const n=90,pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){pos.set([P0.x,P0.y,P0.z],i*3);const a=Math.random()*6.28,e=Math.random()*1.3,sp=5+Math.random()*9;vel.push([Math.cos(a)*Math.cos(e)*sp,Math.sin(e)*sp+2,Math.sin(a)*Math.cos(e)*sp])}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));const pts=new T.Points(g,new T.PointsMaterial({color:0xffc060,size:.16,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));V.scene.add(pts);
+   MUM.fx2.push({o:pts,t:0,life:1.1,upd:(f,dt)=>{for(let i=0;i<n;i++){vel[i][1]-=14*dt;pos[i*3]+=vel[i][0]*dt;pos[i*3+1]=Math.max(0,pos[i*3+1]+vel[i][1]*dt);pos[i*3+2]+=vel[i][2]*dt}g.attributes.position.needsUpdate=true;pts.material.opacity=1-f.t/f.life}})}
+  for(let i=0;i<9;i++){const a=i/9*6.28;mumPuff(P0.clone().add(new T.Vector3(Math.cos(a)*.6,.3+Math.random(),Math.sin(a)*.6)),2.2,2.4,0x4a4540,.7,new T.Vector3(Math.cos(a)*1.5,1+Math.random(),Math.sin(a)*1.5))}
+  const me=new T.Vector3(PL.x,PL.y+1,PL.z),dme=me.distanceTo(P0);
+  if(master){const t=actx.currentTime,g=Math.max(.15,1-dme/60);thump(t,90,22,1.1,g);noise(t,1.4,'lowpass',700,.6,g);noise(t,.25,'highpass',2000,.6,g*.5)}
+  if(dme<14){S.kick=2;try{navigator.vibrate&&navigator.vibrate(dme<R?160:60)}catch(e){}}
+  // the shooter deals the damage to mummies in range
+  if(from===myId){let n=0;const W=innerWidth,H=innerHeight;
+    for(const id in ROS){const q=ROS[id];if(id===myId||q.team!=='red'||q.dead||!q.pos)continue;const d=Math.hypot(q.pos[0]-P0.x,(q.pos[5]||0)+1-P0.y,q.pos[1]-P0.z);
+      if(d<R){const dd=Math.round(MUMMY.BOOM_DMG*(1-d/R*.6));n++;send({t:'hit',to:id,dmg:Math.min(600,dd)});pop(W/2,H/2-40-n*24,dd+'  '+q.name,'#ff9d3d');earn('hit')}}
+    if(n)hitMarker(true)}
+  // everyone close is thrown into the air, humans and mummies alike
+  if(!S.dead&&dme<MUMMY.FLY_R){const k=1-dme/MUMMY.FLY_R;let dx=PL.x-P0.x,dz=PL.z-P0.z,l=Math.hypot(dx,dz);if(l<.15){const a=Math.random()*6.28;dx=Math.cos(a);dz=Math.sin(a);l=1}
+    MUM.fly[0]+=dx/l*18*k;MUM.fly[1]+=dz/l*18*k;PL.vy=Math.max(PL.vy,4+11*k);PL.ground=false;if(dme<2.5)toast('BOOM! You were blasted into the air')}
+}
+function mumBazFrame(now,dt){
+  for(const r of MUM.rockets.slice())if(!mumRocketStep(r,dt)){V.scene.remove(r.g);const i=MUM.rockets.indexOf(r);if(i>=0)MUM.rockets.splice(i,1)}
+  for(const f of MUM.fx2.slice()){f.t+=dt;f.upd(f,dt);if(f.t>=f.life){V.scene.remove(f.o);if(f.o.geometry)f.o.geometry.dispose();MUM.fx2.splice(MUM.fx2.indexOf(f),1)}}
+  // flying after a blast
+  if(MUM.fly[0]||MUM.fly[1]){const f=Math.exp(-(PL.ground?9:1.1)*dt),mx=MUM.fly[0]*dt,mz=MUM.fly[1]*dt;if(!blocked(PL.x+mx,PL.z,PL.y))PL.x+=mx;else MUM.fly[0]*=-.3;if(!blocked(PL.x,PL.z+mz,PL.y))PL.z+=mz;else MUM.fly[1]*=-.3;
+    MUM.fly[0]*=f;MUM.fly[1]*=f;if(Math.hypot(MUM.fly[0],MUM.fly[1])<.08)MUM.fly=[0,0]}
+  // the bazooka drop: spinning launcher in a gold beam
+  const b=HS.baz;
+  if(b&&(!MUM.bazObj||MUM.bazObj.id!==b.id)){if(MUM.bazObj)V.scene.remove(MUM.bazObj.g);const g=new T.Group(),gun=makeGun('bazooka',false);gun.g.scale.setScalar(2.2);g.add(gun.g);
+    const beam=new T.Mesh(new T.CylinderGeometry(.45,.45,30,16,1,true),new T.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.22,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));beam.position.y=14;g.add(beam);
+    const ring=new T.Mesh(new T.RingGeometry(.7,.95,32),new T.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.8,side:T.DoubleSide,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-1.05;g.add(ring);
+    g.position.set(b.x,b.y+1.1,b.z);V.scene.add(g);MUM.bazObj={id:b.id,g,gun}}
+  if(!b&&MUM.bazObj){V.scene.remove(MUM.bazObj.g);MUM.bazObj=null}
+  if(MUM.bazObj){MUM.bazObj.gun.g.rotation.y+=dt*1.6;MUM.bazObj.gun.g.position.y=Math.sin(now/400)*.12;
+    if(b&&!S.dead&&teamOf(myId)==='blue'&&Math.hypot(PL.x-b.x,PL.z-b.z)<1.6&&Math.abs(PL.y-b.y)<1.8&&now-MUM.bazAsk>700){MUM.bazAsk=now;send({t:'bazget',id:b.id})}}
+}
 // tall, thin, hunched mummy built from scratch: bandaged limbs, long reaching arms, ragged strips, glowing eyes
 let MUMTEX=null;
 function mumTex(){if(MUMTEX)return MUMTEX;const mk=(base,gap,stain)=>canvasTex(128,(x,n)=>{x.fillStyle=gap;x.fillRect(0,0,n,n);const r=rnd(base.length*7);
