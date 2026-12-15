@@ -164,6 +164,23 @@ button.tile svg{width:28px;height:28px}
 #bTaunt svg{width:16px;height:16px}
 .tmenu{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 44px);left:calc(max(18px,env(safe-area-inset-left)) + 96px);display:flex;flex-direction:column;gap:6px;z-index:4}
 .tmenu button{width:auto;padding:7px 14px;font-size:13px}
+.tmenu{background:rgba(8,12,24,.88);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px;width:min(420px,70vw)}
+.crow{display:flex;gap:6px;align-items:center}.crow input{flex:1;min-width:0;font:15px inherit;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d1226;color:#fff}
+.tq{display:flex;flex-wrap:wrap;gap:6px}
+.chpill{width:auto!important;min-width:52px;height:26px;padding:0 10px!important;font-size:11px!important;font-weight:800;letter-spacing:.08em;border-radius:13px;background:rgba(47,107,255,.35);border:1px solid #5b8cff;color:#fff;clip-path:none}
+.chpill.all{background:rgba(255,157,61,.35);border-color:#ff9d3d}
+#bVch{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 5px);left:calc(max(18px,env(safe-area-inset-left)) + 204px);z-index:3}
+.talkers{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 4px);left:calc(max(18px,env(safe-area-inset-left)) + 264px);display:flex;gap:6px;pointer-events:none;z-index:3}
+.talker{font-size:12px;padding:4px 9px;border-radius:12px;background:rgba(125,255,106,.25);border:1px solid #7dff6a;color:#fff}.talker.all{background:rgba(255,157,61,.25);border-color:#ff9d3d}
+.talker::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7dff6a;margin-right:6px;vertical-align:1px}
+.chatlog{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 96px);left:calc(max(18px,env(safe-area-inset-left)) + 40px);max-width:44vw;display:flex;flex-direction:column;gap:3px;pointer-events:none;z-index:3}
+.chatlog.low{top:calc(max(12px,env(safe-area-inset-top)) + 200px)}
+.cmsg{font-size:13px;line-height:1.35;color:#fff;text-shadow:0 1px 3px #000;background:rgba(0,0,0,.28);padding:2px 8px;border-radius:8px;overflow-wrap:anywhere}
+.ctag{font-size:10px;margin-right:6px;padding:1px 5px;border-radius:5px;background:#2f6bff}.ctag.all{background:#e07a18}
+.cwho.t-blue{color:#8fb3ff}.cwho.t-red{color:#ff8a95}.cwho{font-weight:700}
+.fpstag{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 46px);left:calc(max(18px,env(safe-area-inset-left)) + 60px);font:700 12px/1 system-ui;color:#7dff6a;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3}
+.csec{margin:4px 0 0;font-size:16px}
+.csl select{grid-column:1/-1;font:inherit;font-size:14px;background:#141a33;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 8px}
 #bAir{right:calc(max(18px,env(safe-area-inset-right)) + 140px);top:58vh;width:62px;height:62px;font-size:10px;line-height:1.1;border-color:#ff9d3d;color:#ffb066;background:rgba(255,120,30,.18)}
 .uav{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 46px);right:calc(max(18px,env(safe-area-inset-right)) + 70px);width:170px;background:rgba(0,0,0,.35);border-radius:8px;padding:6px 8px;font-size:11px;pointer-events:none}
 .uav b{display:block;color:#7dff6a;letter-spacing:.1em;margin-bottom:3px}
@@ -523,7 +540,8 @@ body.laying [data-lay] *{pointer-events:none}
   <button class="rbtn" id="gArmor" aria-label="Armour vest"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 3l5 2 5-2 4 4-2 3v11H5V10L3 7z" fill="#6b7a52"/><path d="M9 9h6v8H9z" fill="#8a9a6a"/></svg><b id="nArmor">0</b></button>
   </div>
   <button class="hbtn" id="bTaunt" aria-label="Taunt"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
-  <div class="tmenu" id="tauntMenu" hidden></div>
+  <div class="tmenu" id="tauntMenu" hidden><div class="crow"><button class="chpill" id="cchBtn" aria-label="Chat channel">TEAM</button><input id="chatIn" maxlength="100" placeholder="Message…" autocomplete="off" aria-label="Chat message"><button id="chatSend">Send</button></div><div class="tq" id="tauntQuick"></div></div>
+  <button class="chpill" id="bVch" aria-label="Voice channel">TEAM</button><div class="talkers" id="talkers"></div><div class="chatlog" id="chatLog"></div><div class="fpstag" id="fpsTag" hidden></div>
   <button class="hbtn" id="bTalk" aria-label="Hold to talk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <div class="compass" id="compass" hidden></div>
   <button class="rbtn" id="bAir" hidden>AIR<br>STRIKE</button>
@@ -558,7 +576,7 @@ body.laying [data-lay] *{pointer-events:none}
         <label class="tg">Gun sway<input type="checkbox" id="t_sway"></label>
         <label class="tg">Sharp graphics<input type="checkbox" id="t_sharp"></label>
         <label class="tg">Gyro aim (arena)<input type="checkbox" id="t_gyroAim"></label>
-        <button class="ghost" id="bControls" style="margin-top:10px">Controls &amp; button layout</button>
+        <button class="ghost" id="bControls" style="margin-top:10px">Settings: controls &amp; graphics</button>
         <p style="margin-top:10px;font-size:12px">Flick to reload: twist your phone quickly sideways. Gun sway: the gun lags as you turn. Sharp graphics: best picture, turn off if it lags.</p>
       </div>
     </div>
@@ -571,9 +589,11 @@ body.laying [data-lay] *{pointer-events:none}
   <p>Zombies come from every side. Turn around with your phone to find them.</p><p><a href="qr.html" target="_blank">Print QR pickups</a> for ammo, health and more around your house.</p>
   <button class="ghost" style="width:auto" id="prCancel">Cancel</button></div>
 <div class="loading" id="ctl" hidden><div class="ccard">
-  <h2>Controls</h2><p class="csub">Saved on this phone. Look, aim and movement settings work in the Virtual Arena.</p>
+  <h2>Settings</h2><p class="csub">Saved on this phone. Look, aim and movement settings work in the Virtual Arena.</p>
   <div class="cgrid" id="ctlSliders"></div>
   <div class="cgrid" id="ctlToggles"></div>
+  <h3 class="csec">Graphics &amp; performance</h3>
+  <div class="cgrid" id="ctlGfx"></div><p class="csub" id="gfxNow"></p>
   <div class="row cact"><button id="bLayout">Edit button layout</button><button id="bCtlReset" class="ghost">Reset controls</button><button id="bCtlDone">Done</button></div>
 </div></div>
 <div class="laybar" id="layBar" hidden><b id="laySel"></b><label>Size <input type="range" id="laySize" min=".6" max="1.8" step=".05" value="1"></label><label>Opacity <input type="range" id="layOp" min=".2" max="1" step=".05" value="1"></label><button id="layOne" class="ghost">Default spot</button><button id="layReset" class="ghost">Reset all</button><button id="layMove" class="ghost" aria-label="Move this bar">⇅</button><button id="layDone">Save</button></div>
@@ -1058,10 +1078,17 @@ async function loadAI(step){
 // Pick the sharpest mode that still runs at 60fps; fall back to 4K/30 or 1080p if 60 isn't offered.
 const CAM_SHARP=[[3840,2160,60],[2560,1440,60],[1920,1080,60],[1280,720,60],[3840,2160,30],[1920,1080,30]],CAM_SMOOTH=[[1280,720,60],[1280,720,30]];
 // Smooth = lighter camera, graphics and AI rate (default on Android). Sharp = full quality (default on iPhone).
-const Q=()=>SET.sharp?{cam:CAM_SHARP,w:3840,h:2160,pr:1.5,dpr:2,det:0,obj:200,ai:640,lum:300}:{cam:CAM_SMOOTH,w:1280,h:720,pr:1,dpr:1,det:66,obj:450,ai:480,lum:900};
+const Q=()=>{
+  const b=SET.sharp?{cam:CAM_SHARP,w:3840,h:2160,pr:1.5,dpr:2,det:0,obj:200,ai:640,lum:300}:{cam:CAM_SMOOTH,w:1280,h:720,pr:1,dpr:1,det:66,obj:450,ai:480,lum:900};
+  const f=SET.camFps&&SET.camFps!=='auto'?+SET.camFps:0;
+  if(SET.camRes&&SET.camRes!=='auto'){const h=+SET.camRes,w=Math.round(h*16/9);b.w=w;b.h=h;b.cam=f?[[w,h,f]]:[[w,h,60],[w,h,30]]}
+  else if(f)b.cam=b.cam.map(c=>[c[0],c[1],f]);
+  if(SET.rscale&&SET.rscale!=='auto'){b.pr=+SET.rscale;b.dpr=Math.max(1,+SET.rscale)}
+  const A={low:[140,800,400],normal:[66,450,480],high:[0,200,640]}[SET.aiRate];if(A){b.det=A[0];b.obj=A[1];b.ai=A[2]}
+  return b};
 async function openBestCamera(step){
   try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}
-  const q=Q();let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:60}},audio:false});
+  const q=Q();let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.cam[0][2]}},audio:false});
   const tr=st.getVideoTracks()[0];
   try{
     const cap=tr.getCapabilities?tr.getCapabilities():{},maxW=(cap.width&&cap.width.max)||3840,maxH=(cap.height&&cap.height.max)||2160,maxF=(cap.frameRate&&cap.frameRate.max)||30;
@@ -1179,7 +1206,7 @@ function hostKill(vid,by,sil,head){
     if(K&&HS.pts[k]>=HS.goal)win=k;
   }
   else if(M==='gun'&&K){HS.lvl[k]=(HS.lvl[k]||0)+1;if(HS.lvl[k]>=LADDER.length)win=k}
-  else if(M==='infect'||M==='prop'){if(v.team==='blue'&&K&&K.team==='red')v.team='red';if(!players().some(p=>p.team==='blue'))win='red'}
+  else if(M==='infect'||M==='prop'){if(v.team==='blue'&&(!K||K.team==='red'))v.team='red';if(!players().some(p=>p.team==='blue'))win='red'}
   else if(M==='ctf'){for(const t of ['blue','red'])if(HS.flags[t]===vid){HS.flags[t]=null;toAll({t:'flagmsg',txt:v.name+' dropped the '+(t==='blue'?'Blue':'Red')+' flag. It went home.'})}}
   else if(M==='lts'){
     for(const t of ['blue','red'])if(!players().some(p=>p.team===t&&!p.dead)){const o=t==='blue'?'red':'blue';HS.rounds[o]++;if(HS.rounds[o]>=HS.goal)win=o;else setTimeout(nextRound,3500);break}
@@ -1297,7 +1324,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.15';
+const GAME_VER='2026.12.16';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1789,7 +1816,7 @@ function takeHit(d,head){
   send({t:'hp',hp:S.hp});
   if(S.hp<=0){
     if(S.zmode){S.dead=true;endMatch('GAME OVER','You reached wave '+S.zwave+' and killed '+S.zkills+' zombies.',false);return}
-    S.dead=true;S.deaths++;S.streak=0;S.ads=false;S.armor=0;firing=false;send({t:'dead',by:lastHitBy,sil:lastHitSil,head:!!S.lastHitHead});hud();
+    S.dead=true;S.deaths++;S.streak=0;S.ads=false;S.armor=0;firing=false;{const dm={t:'dead',by:lastHitBy,sil:lastHitSil,head:!!S.lastHitHead};setTimeout(()=>send(dm),0)}hud();
     $('over').hidden=false;$('overBig').textContent='ELIMINATED';$('overEarn').textContent='';$('report').textContent='';$('mvpLine').hidden=true;$('bAgain').hidden=$('bExit').hidden=true;$('bSpec').hidden=!canSpectate();
     const by=lastHitBy&&!lastHitSil?'Eliminated by '+nameOf(lastHitBy)+'.  ':'';
     if(!S.practice&&HS.mode==='lts'){$('overMsg').textContent=by+'You are out until the next round.';return}
@@ -1813,7 +1840,7 @@ function setPause(on){
   S.paused=!!on;$('pause').hidden=!on;firing=false;
   if(on){$('pTag').textContent=S.practice?'Practice':'Match still live';for(const k of ['sound','flick','sway','sharp','gyroAim'])$('t_'+k).checked=!!SET[k]}
 }
-$('bPause').onclick=()=>{if(S.ended)return leave();setPause(true)};
+$('bPause').onclick=()=>{if(S.ended){$('over').hidden=false;$('bAgain').hidden=S.practice||!peer;$('bAgain').textContent='Back to room';$('bExit').hidden=false;return}setPause(true)};
 $('bResume').onclick=()=>setPause(false);
 $('bLeave').onclick=()=>{setPause(false);endMatch(S.practice?'PRACTICE OVER':'LEFT MATCH',S.practice?'Nice training.':'You left the match.',false)};
 $('t_sharp').onchange=e=>setQuality(e.target.checked);
@@ -1833,8 +1860,9 @@ const fx=$('fx'),g2=fx.getContext('2d');let adsT=0,tracer=null;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function frame(now){
   if(!S.on)return;
-  try{frameBody(now)}catch(e){reportErr(e)}
   requestAnimationFrame(frame);
+  const cap=+SET.fpsCap;if(cap&&now-(frame.t||0)<1000/cap-3)return;frame.t=now;
+  try{frameBody(now)}catch(e){reportErr(e)}
 }
 function frameBody(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -1904,7 +1932,7 @@ function frameBody(now){
 let fpsE=60,fpsLast=0,slowT=0;
 function watchFps(now){
   if(fpsLast){const f=1000/Math.max(1,now-fpsLast);fpsE=fpsE*.95+f*.05}fpsLast=now;
-  if(!SET.sharp){slowT=0;return}
+  if(!SET.sharp||gfxCustom()){slowT=0;return}
   if(fpsE<36){slowT=slowT||now;if(now-slowT>3500){setQuality(false);toast('Lag detected: switched to Smooth graphics')}}else slowT=0;
 }
 async function setQuality(sharp){
@@ -2043,8 +2071,6 @@ function speak(t){
   if(!SET.sound||!t||!window.speechSynthesis)return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.pitch=.75;u.volume=1;const en=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(en)u.voice=en;speechSynthesis.speak(u)}catch(e){}
 }
-$('bTaunt').onclick=()=>{$('tauntMenu').hidden=!$('tauntMenu').hidden};
-TAUNTS.forEach((t,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=t;b.onclick=()=>{$('tauntMenu').hidden=true;if(S.practice||!peer)toast('You: '+t);else send({t:'say',i})};$('tauntMenu').appendChild(b)});
 
 /* ================= match report ================= */
 function fillReport(mvp){
@@ -2092,7 +2118,7 @@ function applyPick(code){
   banner(QR_ITEMS[code].toUpperCase()+' COLLECTED');hud();
 }
 function hostExtra(m,from,me){
-  if(hostExtra3(m,from,me)||hostParty(m,from,me))return;
+  if(hostExtra3(m,from,me)||hostParty(m,from,me)||hostChat(m,from,me))return;
   if(m.t!=='pick'||!roomStarted||me.dead)return;const code=String(m.code||'');if(!QR_ITEMS[code])return;const now=Date.now();
   if(code.startsWith('LT:FLAG:')){
     if(HS.mode!=='ctf')return toOne(from,{t:'flagmsg',txt:'Flags only work in Capture the Flag'});
@@ -2191,19 +2217,6 @@ $('prCancel').onclick=()=>{$('prChoose').hidden=true};
 /* ================= team voice chat (push to talk) ================= */
 let mic=null,vcalls={};
 const mates=()=>players().filter(p=>p.id!==myId&&!isFoe(myId,p.id));
-async function startVoice(){
-  if(S.practice||!peer||!mates().length)return;
-  try{if(!mic){mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});mic.getAudioTracks().forEach(t=>t.enabled=false)}}catch(e){mic=null}
-  for(const p of mates())if(p.id>myId&&!vcalls[p.id]){try{wireVoice(peer.call(p.id,mic||blankStream(),{metadata:{kind:'voice'}}),p.id)}catch(e){}}
-}
-function wireVoice(c,id){vcalls[id]=c;c.on('stream',st=>{let a=document.getElementById('aud_'+id);if(!a){a=document.createElement('audio');a.id='aud_'+id;a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}a.srcObject=st;a.play().catch(()=>{})});
-  c.on('close',()=>{delete vcalls[id];const a=document.getElementById('aud_'+id);if(a)a.remove()});c.on('error',()=>{delete vcalls[id]})}
-function talk(on){
-  if(on&&(S.practice||!peer)){toast('Voice chat works in online team matches');return}
-  if(on&&!mic){toast(mates().length?'Allow the microphone to talk':'No teammates to talk to');if(mates().length)startVoice();return}
-  if(mic)mic.getAudioTracks().forEach(t=>t.enabled=!!on);$('bTalk').classList.toggle('on',!!on);
-}
-function stopVoice(){for(const id in vcalls){try{vcalls[id].close()}catch(e){}}vcalls={};if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}document.querySelectorAll('audio[id^="aud_"]').forEach(a=>a.remove())}
 const tb=$('bTalk');tb.addEventListener('pointerdown',e=>{e.preventDefault();talk(true)});for(const ev of ['pointerup','pointercancel','pointerleave'])tb.addEventListener(ev,()=>talk(false));
 let blankS=null;
 function blankStream(){if(blankS)return blankS;const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').fillRect(0,0,16,16);blankS=c.captureStream(1);return blankS}
@@ -2222,7 +2235,7 @@ $('bSpec').onclick=()=>{
 function stopSpectate(){S.specId=null;$('over').style.background='';try{specCall&&specCall.close()}catch(e){}specCall=null;const v=$('specVid');if(v)v.srcObject=null;$('spec').hidden=true;$('killcam').hidden=true;clearInterval(kcTimer)}
 function onCall(c){
   const kind=c.metadata&&c.metadata.kind;
-  if(kind==='voice'){if(!ROS[c.peer]||isFoe(myId,c.peer)){c.close();return}c.answer(mic||undefined);wireVoice(c,c.peer)}
+  if(kind==='voice')voiceAnswer(c);
   else if(kind==='spec'){if(!S.on||!ROS[c.peer]||isFoe(myId,c.peer)||!video.srcObject){c.close();return}c.answer(video.srcObject)}
   else c.close();
 }
@@ -2255,7 +2268,7 @@ function hostExtra3(m,from,me){
   return false;
 }
 function clientExtra3(m){
-  if(clientParty(m))return;
+  if(clientParty(m)||clientChat(m))return;
   if(m.t==='poses'){for(const id in m.ps)if(id!==myId&&ROS[id])ROS[id].pos=m.ps[id];return}
   if(m.t==='head')TEAMH[m.id]={h:+m.h||0,t:performance.now()};
   else if(m.t==='cam')playKillcam(m.from,m.frames);
@@ -2527,7 +2540,7 @@ function stopVirtual(){coopClear();if(V&&V.myProp){V.scene.remove(V.myProp);V.my
  for(const id of ['bFire','bFire2']){let fx=null,fy=null;const fb=$(id);fb.addEventListener('pointerdown',e=>{fx=e.clientX;fy=e.clientY;try{fb.setPointerCapture(e.pointerId)}catch(x){}});
   fb.addEventListener('pointermove',e=>{if(fx==null||!S.vmode||SET.dragFire===false)return;lookBy(e.clientX-fx,e.clientY-fy);fx=e.clientX;fy=e.clientY});
   fb.addEventListener('pointerup',()=>{fx=null})}
- addEventListener('keydown',e=>{KEYS[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0});}
+ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;KEYS[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0});}
 function lookBy(dx,dy){const s=.0048*(SET.lookSens||1)*(adsT>.5?(SET.adsSens||.8):1)/(1+(Z-1)*.8);PL.yaw-=dx*s;PL.pitch=Math.max(-1.25,Math.min(1.25,PL.pitch-dy*s*(SET.invertY?-1:1)))}
 // ---- players ----
 const AVM={};
@@ -2635,10 +2648,10 @@ function kcGrab(src){
 }
 
 /* ================= controls: sensitivity + movable buttons ================= */
-const CTL_DEF={lookSens:1,adsSens:.8,gyroSens:1,moveSens:1,joyR:60,invertY:false,dragFire:true,fire2:false,crouchHold:false};
+const CTL_DEF={hearAll:true,lookSens:1,adsSens:.8,gyroSens:1,moveSens:1,joyR:60,invertY:false,dragFire:true,fire2:false,crouchHold:false};
 for(const k in CTL_DEF)if(SET[k]===undefined)SET[k]=CTL_DEF[k];
 const CTL_R=[['lookSens','Look (screen drag)',.2,3,.05,'x'],['adsSens','While aiming (ADS)',.2,2,.05,'x'],['gyroSens','Gyro aim',.2,3,.05,'x'],['moveSens','Movement stick',.5,2,.05,'x'],['joyR','Joystick size',40,110,2,'px']];
-const CTL_T=[['invertY','Invert up/down look'],['dragFire','Aim by dragging the fire button'],['fire2','Extra fire button on the left'],['crouchHold','Hold to crouch (off = tap to toggle)']];
+const CTL_T=[['invertY','Invert up/down look'],['dragFire','Aim by dragging the fire button'],['fire2','Extra fire button on the left'],['crouchHold','Hold to crouch (off = tap to toggle)'],['hearAll','Hear enemies when they talk to everyone']];
 const saveSet=()=>LS.set('lighttag-settings',JSON.stringify(SET));
 function buildCtl(){
   const g=$('ctlSliders');g.textContent='';
@@ -2649,10 +2662,12 @@ function buildCtl(){
   const tg=$('ctlToggles');tg.textContent='';
   for(const [k,l] of CTL_T){const w=document.createElement('label');w.className='tg';w.textContent=l;const c=document.createElement('input');c.type='checkbox';c.id='c_'+k;c.checked=!!SET[k];
     c.onchange=()=>{SET[k]=c.checked;saveSet();applyCtl()};w.appendChild(c);tg.appendChild(w)}
+  buildGfx();
 }
 function applyCtl(){
   const R=SET.joyR||60,k=$('joyKnob');k.style.width=k.style.height=R*2+'px';k.style.margin=(-R)+'px 0 0 '+(-R)+'px';
   $('bFire2').hidden=!SET.fire2||!S.on;
+  document.querySelectorAll('audio[id^="aud_"]').forEach(a=>{a.muted=!SET.hearAll&&isFoe(myId,a.id.slice(4))});
 }
 let ctlBack=null;
 function openCtl(from){ctlBack=from;buildCtl();$('ctl').hidden=false;if(from==='pause')$('pause').hidden=true}
@@ -2662,8 +2677,8 @@ $('bCtlReset').onclick=()=>{for(const k in CTL_DEF)SET[k]=CTL_DEF[k];saveSet();b
 $('bControls').onclick=()=>openCtl('pause');$('bHomeCtl').onclick=()=>openCtl('home');
 
 /* ---- layout editor ---- */
-const LAY_IDS=['bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','mini'];
-const LAY_NAME={bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
+const LAY_IDS=['bVch','bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','mini'];
+const LAY_NAME={bVch:'Voice channel',bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
 let LAY={};try{LAY=JSON.parse(LS.get('lighttag-layout')||'{}')||{}}catch(e){LAY={}}
 for(const id of LAY_IDS){const el=$(id);if(el)el.dataset.lay=id}
 function applyLayout(){
@@ -2710,7 +2725,7 @@ function vCrouch(on){if(!S.vmode||S.dead)return;PL.crouch=on===undefined?!PL.cro
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();vJump()});
 $('bCrouch').addEventListener('pointerdown',e=>{e.preventDefault();SET.crouchHold?vCrouch(true):vCrouch()});
 for(const ev of ['pointerup','pointercancel'])$('bCrouch').addEventListener(ev,()=>{if(SET.crouchHold)vCrouch(false)});
-addEventListener('keydown',e=>{if(!S.vmode||e.repeat)return;const k=e.key.toLowerCase();if(k===' ')vJump();else if(k==='c'||k==='control')vCrouch()});
+addEventListener('keydown',e=>{if(!S.vmode||e.repeat||e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k===' ')vJump();else if(k==='c'||k==='control')vCrouch()});
 {const f2=$('bFire2');
  f2.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;f2.classList.add('held');shoot()});
  for(const ev of ['pointerup','pointercancel','pointerleave'])f2.addEventListener(ev,()=>{firing=false;f2.classList.remove('held')});}
@@ -2900,6 +2915,126 @@ $('bFriends').onclick=openFriends;$('bRoomInvite').onclick=openFriends;$('frClos
 $('frAdd').onclick=()=>{addFriend($('frCode').value);$('frCode').value=''};
 $('frCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('frAdd').click()});
 $('frCopy').onclick=async()=>{try{await navigator.clipboard.writeText(myFid());toast('Friend code copied')}catch(e){toast('Your code: '+myFid())}};
+
+/* ================= graphics: resolution, frame rate, 3D sharpness, AI speed ================= */
+const GFX=[
+  ['camRes','Camera resolution',[['auto','Auto'],['480','480p'],['720','720p'],['1080','1080p'],['1440','1440p'],['2160','4K']]],
+  ['camFps','Camera frame rate',[['auto','Auto'],['30','30 fps'],['60','60 fps']]],
+  ['fpsCap','Game frame rate',[['auto','Max'],['30','30 fps'],['45','45 fps'],['60','60 fps']]],
+  ['rscale','3D sharpness',[['auto','Auto'],['0.6','Low'],['0.8','Medium'],['1','High'],['1.5','Ultra'],['2','Max']]],
+  ['aiRate','AI detection speed',[['auto','Auto'],['low','Battery saver'],['normal','Normal'],['high','Fast']]]
+];
+for(const [k] of GFX)if(SET[k]===undefined)SET[k]='auto';if(SET.showFps===undefined)SET.showFps=false;
+const gfxCustom=()=>GFX.some(([k])=>SET[k]!=='auto');
+let gfxCamKey='';
+function buildGfx(){
+  const g=$('ctlGfx');g.textContent='';
+  for(const [k,l,opts] of GFX){const w=document.createElement('label');w.className='csl';const t=document.createElement('span');t.textContent=l;
+    const s=document.createElement('select');s.id='g_'+k;for(const [v,n] of opts)s.add(new Option(n,v));s.value=String(SET[k]);
+    s.onchange=()=>{SET[k]=s.value;saveSet();applyGfx(k==='camRes'||k==='camFps')};w.append(t,s);g.appendChild(w)}
+  const w=document.createElement('label');w.className='tg';w.textContent='Show FPS counter';const c=document.createElement('input');c.type='checkbox';c.checked=!!SET.showFps;
+  c.onchange=()=>{SET.showFps=c.checked;saveSet();$('fpsTag').hidden=!SET.showFps};w.appendChild(c);g.appendChild(w);
+  $('gfxNow').textContent=(camInfo?'Camera now: '+camInfo+'.  ':'')+'Presets: pause menu → Sharp graphics on/off. Lower settings = smoother on older phones.';
+}
+async function applyGfx(cam){
+  try{if(R){R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));R.setSize(innerWidth,innerHeight,false)}}catch(e){}
+  slowT=0;fpsE=60;
+  if(cam&&camOk){try{await openBestCamera();toast('Camera: '+camInfo)}catch(e){toast('This camera setting is not supported')}buildGfx()}
+}
+$('fpsTag').hidden=!SET.showFps;
+setInterval(()=>{if(SET.showFps&&S.on)$('fpsTag').textContent=Math.round(fpsE)+' FPS'},500);
+
+/* ================= voice: push to talk to your team or everyone ================= */
+let micP=null;
+function getMic(){
+  if(mic)return Promise.resolve(mic);
+  if(!micP)micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+    .then(s=>{mic=s;s.getAudioTracks().forEach(t=>t.enabled=false);return s}).catch(()=>{micP=null;return null});
+  return micP;
+}
+function voiceStream(m){
+  if(m&&m.getAudioTracks()[0]){const t=m.getAudioTracks()[0].clone();t.enabled=false;return new MediaStream([t])}
+  try{const d=actx.createMediaStreamDestination();return d.stream}catch(e){return blankStream()}
+}
+const others=()=>players().filter(p=>p.id!==myId);
+async function startVoice(){
+  if(S.practice||!peer||!others().length)return;const m=await getMic();if(!S.on||!peer)return;
+  if(!m)toast('Microphone blocked: you can still hear others. Allow the mic in your browser to talk.');
+  for(const p of others())if(p.id>myId&&!vcalls[p.id]){try{const st=voiceStream(m);wireVoice(peer.call(p.id,st,{metadata:{kind:'voice'}}),p.id,st)}catch(e){}}
+}
+function wireVoice(c,id,st){
+  vcalls[id]={c,st};
+  c.on('stream',rs=>{let a=document.getElementById('aud_'+id);if(!a){a=document.createElement('audio');a.id='aud_'+id;a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}
+    a.srcObject=rs;a.muted=!SET.hearAll&&isFoe(myId,id);a.play().catch(()=>{})});
+  c.on('close',()=>{if(vcalls[id]&&vcalls[id].c===c)delete vcalls[id];const a=document.getElementById('aud_'+id);if(a)a.remove()});
+  c.on('error',()=>{if(vcalls[id]&&vcalls[id].c===c)delete vcalls[id]});
+}
+function voiceAnswer(c){if(!ROS[c.peer]){c.close();return}getMic().then(m=>{const st=voiceStream(m);try{c.answer(st)}catch(e){}wireVoice(c,c.peer,st)})}
+function unlockAudio(){document.querySelectorAll('audio[id^="aud_"]').forEach(a=>{if(a.paused)a.play().catch(()=>{})});try{actx&&actx.resume()}catch(e){}}
+let talking=false;
+function talk(on){
+  on=!!on;unlockAudio();
+  if(on&&(S.practice||!peer)){toast('Voice chat works in online matches');return}
+  if(on&&!mic){getMic().then(m=>{if(!m)toast('Allow the microphone to talk')});}
+  const ch=SET.vch==='all'?'all':'team';
+  for(const id in vcalls){const v=vcalls[id];const ok=on&&(ch==='all'||!isFoe(myId,id));v.st.getAudioTracks().forEach(t=>t.enabled=ok)}
+  $('bTalk').classList.toggle('on',on);
+  if(on!==talking&&peer&&!S.practice){talking=on;send({t:'vt',on,ch})}
+}
+function stopVoice(){for(const id in vcalls){try{vcalls[id].c.close()}catch(e){}try{vcalls[id].st.getTracks().forEach(t=>t.stop())}catch(e){}}vcalls={};
+  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micP=null;talking=false;$('bTalk').classList.remove('on');document.querySelectorAll('audio[id^="aud_"]').forEach(a=>a.remove());$('talkers').textContent='';for(const k in TALK)delete TALK[k]}
+if(SET.vch!=='all')SET.vch='team';if(SET.hearAll===undefined)SET.hearAll=true;
+function chLabel(el,v){el.textContent=v==='all'?'ALL':'TEAM';el.classList.toggle('all',v==='all')}
+chLabel($('bVch'),SET.vch);
+$('bVch').onclick=()=>{SET.vch=SET.vch==='all'?'team':'all';saveSet();chLabel($('bVch'),SET.vch);toast(SET.vch==='all'?'Voice: everyone hears you (enemies too)':'Voice: only your team hears you')};
+document.addEventListener('pointerdown',()=>{if(S.on&&!S.practice)unlockAudio()},{passive:true});
+const TALK={};
+function showTalkers(){const box=$('talkers');box.textContent='';for(const id in TALK){const d=document.createElement('div');d.className='talker '+TALK[id];d.textContent=nameOf(id)+(TALK[id]==='all'?' (all)':'');box.appendChild(d)}}
+
+/* ================= text chat: team or everyone ================= */
+if(SET.cch!=='all')SET.cch='team';
+const LOG=[];
+function addChat(id,ch,txt){
+  LOG.push({id,ch,txt,t:performance.now()});while(LOG.length>6)LOG.shift();renderChat();
+  if(id!==myId){try{master&&clk(actx.currentTime,2400,.2)}catch(e){}}
+}
+function renderChat(){
+  const box=$('chatLog');box.textContent='';box.classList.toggle('low',!$('tauntMenu').hidden);const now=performance.now();
+  for(const m of LOG){if(now-m.t>12000&&$('tauntMenu').hidden)continue;const d=document.createElement('div');d.className='cmsg';
+    const tag=document.createElement('b');tag.className='ctag '+m.ch;tag.textContent=m.ch==='all'?'ALL':'TEAM';
+    const who=document.createElement('span');who.className='cwho t-'+(teamOf(m.id)||'none');who.textContent=nameOf(m.id)+': ';
+    const tx=document.createElement('span');tx.textContent=m.txt;d.append(tag,who,tx);box.appendChild(d)}
+}
+setInterval(()=>{if(LOG.length&&S.on)renderChat()},2000);
+function sendChat(body){
+  if(S.practice||!peer){toast('Chat works in online matches');return}
+  const ch=SET.cch==='all'?'all':'team';send(Object.assign({t:'chat',ch},body));
+}
+chLabel($('cchBtn'),SET.cch);
+$('cchBtn').onclick=()=>{SET.cch=SET.cch==='all'?'team':'all';saveSet();chLabel($('cchBtn'),SET.cch)};
+$('chatSend').onclick=()=>{const v=$('chatIn').value.trim();if(!v)return;sendChat({txt:v.slice(0,100)});$('chatIn').value='';$('chatIn').blur()};
+$('chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('chatSend').click()});
+$('bTaunt').onclick=()=>{const m=$('tauntMenu');m.hidden=!m.hidden;renderChat()};
+{const qm=$('tauntQuick');qm.textContent='';TAUNTS.forEach((t,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=t;b.onclick=()=>{$('tauntMenu').hidden=true;renderChat();if(S.practice||!peer)toast('You: '+t);else sendChat({i})};qm.appendChild(b)})}
+
+function hostChat(m,from,me){
+  if(m.t==='chat'||m.t==='vt'){
+    const team=(teamMode()||HS.mode==='coop')&&m.ch==='team',ch=team?'team':'all';
+    let out;
+    if(m.t==='chat'){const now=Date.now();if(now-(me.chatT||0)<800)return true;me.chatT=now;
+      const txt=m.i!=null?(TAUNTS[Math.max(0,Math.min(TAUNTS.length-1,m.i|0))]||''):String(m.txt||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,100);
+      if(!txt)return true;out={t:'chat',id:from,ch,txt}}
+    else out={t:'vt',id:from,ch,on:!!m.on};
+    for(const p of players())if(ch==='all'||!isFoe(from,p.id))toOne(p.id,out);
+    return true;
+  }
+  return false;
+}
+function clientChat(m){
+  if(m.t==='chat'){if(typeof m.txt==='string'&&ROS[m.id])addChat(m.id,m.ch==='team'?'team':'all',m.txt.slice(0,100));return true}
+  if(m.t==='vt'){if(m.id===myId)return true;if(m.on)TALK[m.id]=m.ch==='team'?'team':'all';else delete TALK[m.id];showTalkers();return true}
+  return false;
+}
 
 /* ================= install as an app ================= */
 let installEvt=null;
