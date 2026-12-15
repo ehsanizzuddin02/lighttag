@@ -8,7 +8,6 @@ const LOGINS = 'Logins';
 const P_COLS = ['uid','name','email','created','lastSeen','coins','xp','level','kills','wins','matches','minutesPlayed','weapons','grenades','lastDaily',
   'ip','city','region','country','isp','device','os','browser','screen','language','timezone','passHash','salt','token','rankPoints','extra','resetHash','resetExp','resetTries','resetSent'];
 const L_COLS = ['time','action','uid','name','email','ip','city','region','country','isp','device','os','browser','screen','language','timezone','userAgent'];
-const GUNS = ['pistol','smg','rifle','shotgun','sniper'];
 
 function doGet() { return out_({ ok: true, msg: 'Light Tag database is running' }); }
 
@@ -70,7 +69,7 @@ function save_(b) {
   const r = b.token && find_(t, 'token', String(b.token));
   if (!r) throw new Error('BAD_TOKEN');
   const d = b.data || {}, n = function (v) { v = Math.floor(Number(v)); return isFinite(v) && v >= 0 ? v : 0; };
-  const owned = (Array.isArray(d.owned) ? d.owned : []).filter(function (g) { return GUNS.indexOf(g) >= 0; });
+  const owned = (Array.isArray(d.owned) ? d.owned : []).filter(function (g, i, all) { return /^[a-z0-9]{2,12}$/.test(String(g)) && all.indexOf(g) === i; }).slice(0, 40);
   const nd = d.nades || {};
   const xp = n(d.xp);
   update_(t, r.row, {
