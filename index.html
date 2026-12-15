@@ -124,6 +124,7 @@ button.tile svg{width:28px;height:28px}
 .lvlock{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid var(--line);color:var(--dim)}
 .item img{width:100%;aspect-ratio:9/4;object-fit:contain;margin-top:10px;background:radial-gradient(55% 60% at 50% 60%,color-mix(in srgb,var(--rc) 35%,transparent),transparent)}
 .item.locked img{filter:grayscale(1) brightness(.6)}
+.credits{font-size:13px;line-height:1.5;color:var(--dim);display:grid;gap:4px;padding:2px 2px 8px}.credits a{color:#8fd3ff}.credits b{color:#fff}
 .gcats{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;flex:none}.gcats button{width:auto;flex:none;padding:6px 12px;font-size:13px}.gcats button.sel{background:#3f6df0;border-color:#3f6df0;color:#fff}
 .item img{max-height:min(84px,15vh)}
 .gnum{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--dim);margin:-2px 0 2px}.gnum b{color:#fff;font-weight:700}
@@ -623,6 +624,8 @@ body.laying [data-lay] *{pointer-events:none}
   <h2>Settings</h2><p class="csub">Saved on this phone. Look, aim and movement settings work in the Virtual Arena.</p>
   <div class="cgrid" id="ctlSliders"></div>
   <div class="cgrid" id="ctlToggles"></div>
+  <h3 class="csec">Credits</h3>
+  <div class="credits" id="ctlCredits"></div>
   <h3 class="csec">Sound &amp; music</h3>
   <div class="cgrid" id="ctlSound"></div>
   <h3 class="csec">Graphics &amp; performance</h3>
@@ -1050,18 +1053,19 @@ function makeGun(type,hands){
     out.hip=sn?[.11,-.085,-.31]:sm?[.1,-.08,-.26]:[.1,-.08,-.28];out.hipRot=[.02,.08,-.17];
     out.grip=[.09,-.065,.08,-.3];out.fore=[0,.0,sm?-.17:-.2];out.shell=sn?[.0055,.03]:[.0045,.022];
   }
+  const modelOn=SET.gunModels!==false&&gmFit(type,body,out,kit,G.base&&kit.acc!=null?kit.acc:null);
   // variant parts on the shared model
-  if(kit.ext){cyl(.0085,kit.ext,K.steel,0,out.mz.position.y,out.mz.position.z-kit.ext/2+.004);out.mz.position.z-=kit.ext}
-  if(kit.brake){const z=out.mz.position.z;cyl(.016,.045,K.metal,0,out.mz.position.y,z-.02);for(let i=0;i<3;i++)box(.034,.006,.008,K.rubber,0,out.mz.position.y,z-.008-i*.013);out.mz.position.z-=.045}
+  if(kit.ext&&!modelOn){cyl(.0085,kit.ext,K.steel,0,out.mz.position.y,out.mz.position.z-kit.ext/2+.004);out.mz.position.z-=kit.ext}
+  if(kit.brake&&!modelOn){const z=out.mz.position.z;cyl(.016,.045,K.metal,0,out.mz.position.y,z-.02);for(let i=0;i<3;i++)box(.034,.006,.008,K.rubber,0,out.mz.position.y,z-.008-i*.013);out.mz.position.z-=.045}
   if(kit.drum&&type!=='pistol'){
-    const sg=type==='shotgun',par=out.mag||body;if(out.mag){out.mag.material=new T.MeshBasicMaterial({visible:false});out.mag.children.forEach(c=>c.visible=false)}
+    const sg=type==='shotgun',par=!modelOn&&out.mag||body;if(out.mag&&!modelOn){out.mag.material=new T.MeshBasicMaterial({visible:false});out.mag.children.forEach(c=>c.visible=false)}
     const d=new T.CylinderGeometry(sg?.06:.075,sg?.06:.075,sg?.05:.058,28);d.rotateZ(Math.PI/2);add(d,K.polySmooth,0,sg?-.06:-.115,sg?-.04:-.06,0,0,0,par);
     add(new T.CylinderGeometry(.03,.03,(sg?.05:.058)+.006,20).rotateZ(Math.PI/2),K.metal,0,sg?-.06:-.115,sg?-.04:-.06,0,0,0,par);
     if(!sg)box(.03,.05,.04,K.polySmooth,0,-.05,-.05,0,0,0,par);
   }
-  if(kit.xmag&&type==='pistol')box(.026,.07,.03,K.polySmooth,0,-.15,.085,-.28);
-  if(kit.bipod)for(const s of [-1,1]){const l=cyl(.0045,.2,K.metal,s*.014,-.03,out.mz.position.z+.2);l.rotation.x=.25*s}
-  if(kit.acc!=null){const am=new T.MeshStandardMaterial({color:kit.acc,metalness:.3,roughness:.45,emissive:kit.glow?kit.acc:0,emissiveIntensity:kit.glow?1.2:0,toneMapped:!kit.glow});
+  if(kit.xmag&&type==='pistol'&&!modelOn)box(.026,.07,.03,K.polySmooth,0,-.15,.085,-.28);
+  if(kit.bipod&&!modelOn)for(const s of [-1,1]){const l=cyl(.0045,.2,K.metal,s*.014,-.03,out.mz.position.z+.2);l.rotation.x=.25*s}
+  if(kit.acc!=null&&!modelOn){const am=new T.MeshStandardMaterial({color:kit.acc,metalness:.3,roughness:.45,emissive:kit.glow?kit.acc:0,emissiveIntensity:kit.glow?1.2:0,toneMapped:!kit.glow});
     if(type==='pistol')box(.0315,.005,.11,am,0,.03,-.02);
     else if(type==='shotgun')box(.0525,.007,.2,am,0,.046,0);
     else{box(.0555,.006,.15,am,0,.044,.0);if(type==='sniper'&&kit.glow)for(let i=0;i<4;i++)box(.058,.008,.012,am,0,.018,out.mz.position.z+.1+i*.04)}}
@@ -1069,7 +1073,7 @@ function makeGun(type,hands){
   // muzzle flash: crossed cards + facing card + light
   const fq=new T.PlaneGeometry(1,1),fl=[];for(const r of [[0,0,0],[0,Math.PI/2,0],[Math.PI/2,0,0]]){const m=new T.Mesh(fq,K.flash);m.rotation.set(...r);m.visible=false;m.scale.setScalar(.001);out.mz.add(m);fl.push(m)}
   out.fl=fl;out.lamp=new T.PointLight(0xffb060,0,1.6,2);out.mz.add(out.lamp);
-  if(hands){body.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;if((b.min.z+b.max.z)/2+m.position.z>.15)m.visible=false})}
+  if(hands){root.updateMatrixWorld(true);const bb=new T.Box3();body.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible)return;bb.setFromObject(m);if((bb.min.z+bb.max.z)/2>.15)m.visible=false})}
   if(hands&&out.grip)makeHands(out,K,add,box);
   return out;
 }
@@ -1101,6 +1105,66 @@ function makeHands(out,K,add){
     limb([lw.x,lw.y,lw.z],[-.17,-.2,fz+.26],.026,.032,K.cuff);
     limb([lw.x-.05,lw.y-.06,lw.z+.08],[-.4,-.5,fz+.55],.034,.046,K.sleeve);
   }
+}
+
+/* ================= 3D gun models (CC-BY 4.0, see Credits) =================
+ * Each model is turned so its muzzle points down -z, then fitted onto the built-in gun of the same type,
+ * so hands, muzzle flash, shells, aiming and attachments keep working.
+ */
+const GM_CFG={
+  pistol:{muzzle:'auto',pca:true},
+  rifle:{muzzle:'+z',mag:/^mag_low$/},
+  shotgun:{muzzle:'+z'},
+  sniper:{muzzle:'-z'},
+  knife:{muzzle:'-x'},
+  minigun:{muzzle:'+z',spin:/^(stvol_low|block_stvolov_low)$/},
+  bazooka:{muzzle:'+z'}
+};
+const GUN_CREDITS=[
+  ['Pistol','Sig Sauer M17 (standart & upgrade)','Pavel Kovalevich','https://sketchfab.com/3d-models/sig-sauer-m17-standart-upgrade-ee895b5045914472bf31d4fc7043e390'],
+  ['Rifles','AK74M Assault Rifle','creationwasteland','https://sketchfab.com/3d-models/ak74m-assault-rifle-8eea0d04d81b4476bb36bf7e6cfc389c'],
+  ['Shotguns','Jolly the Shotgun, Low Poly 3d-Coat texture test','Csaba Baity (tsabszy)','https://sketchfab.com/3d-models/jolly-the-shotgun-low-poly-3d-coat-texture-test-7cbc0a5c8e35414a8388b5a1b3a5d5c9'],
+  ['Snipers','Modern Sniper Rifle | Free Lowpoly','Vlasov Daniil','https://sketchfab.com/3d-models/modern-sniper-rifle-free-lowpoly-45c99509f1ee4c2a8c9c3336d3e2ff5a'],
+  ['Knife','Utility Knife','Veerle Zandstra','https://sketchfab.com/3d-models/utility-knife-b56f12426f9d42b6bbbd35726ddd69a3'],
+  ['Minigun','M134 handheld (Minigun)','Alexander_Borisevich','https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5'],
+  ['Bazooka','Bazooka/ Rocket Launcher Low Poly','Shaz','https://sketchfab.com/3d-models/bazooka-rocket-launcher-low-poly-bf7d92ee041b4506973841f46b14ce62']];
+const GM={m:{},box:{},p:null};
+function gmPrep(k,scene){
+  const c=GM_CFG[k],root=new T.Group(),inner=new T.Group();root.add(inner);inner.add(scene);scene.updateMatrixWorld(true);
+  scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m.map)m.map.colorSpace=T.SRGBColorSpace;if(m.transmission){m.transmission=0;m.transparent=true;m.opacity=.45}m.envMapIntensity=.9}}});
+  // turn the muzzle to -z
+  let yaw={'-z':0,'+z':Math.PI,'+x':Math.PI/2,'-x':-Math.PI/2}[c.muzzle]||0;
+  if(c.pca){let n=0,sx=0,sz=0,xx=0,zz=0,xz=0;const v=new T.Vector3();scene.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);n++;sx+=v.x;sz+=v.z;xx+=v.x*v.x;zz+=v.z*v.z;xz+=v.x*v.z}});
+    sx/=n;sz/=n;const cxx=xx/n-sx*sx,czz=zz/n-sz*sz,cxz=xz/n-sx*sz,ang=.5*Math.atan2(2*cxz,cxx-czz);yaw=ang+Math.PI/2}
+  inner.rotation.y=yaw;root.updateMatrixWorld(true);
+  if(c.muzzle==='auto'){// the grip hangs low at the back: put that end at +z
+    const b=new T.Box3().setFromObject(root),lowY=b.min.y+(b.max.y-b.min.y)*.3,v=new T.Vector3();let s=0,n=0;
+    root.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=2){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y<lowY){s+=v.z;n++}}});
+    if(n&&s/n<(b.min.z+b.max.z)/2){inner.rotation.y+=Math.PI;root.updateMatrixWorld(true)}}
+  // spinning barrels get their own pivot on the barrel axis
+  if(c.spin){const parts=[];scene.traverse(o=>{if(c.spin.test(o.name))parts.push(o)});if(parts.length){const bx=new T.Box3();parts.forEach(o=>bx.expandByObject(o));const ctr=bx.getCenter(new T.Vector3());
+    const piv=new T.Group();piv.name='__spin';piv.position.copy(root.worldToLocal(ctr.clone()));root.add(piv);for(const o of parts)piv.attach(o)}}
+  GM.box[k]=new T.Box3().setFromObject(root);return root;
+}
+function gmLoad(){
+  if(GM.p)return GM.p;if(!T||!T.GLTFLoader){GM.p=Promise.resolve();return GM.p}
+  const ld=new T.GLTFLoader();
+  GM.p=Promise.all(Object.keys(GM_CFG).map(k=>new Promise(res=>{try{ld.load('models/guns/'+k+'.glb',g=>{try{GM.m[k]=gmPrep(k,g.scene)}catch(e){reportErr(e)}res()},undefined,()=>res())}catch(e){res()}})))
+    .then(()=>{if(!Object.keys(GM.m).length)return;try{makeThumbs()}catch(e){}try{showKey='';if(!$('sHome').hidden)startShow()}catch(e){}try{if(S.on&&VM&&S.gun)equip(S.gun);if(!$('sShop').hidden)renderShop()}catch(e){}});
+  return GM.p;
+}
+// put a loaded model in place of the built-in parts of this gun
+function gmFit(type,body,out,kit,tint){
+  const src=GM.m[type];if(!src)return false;
+  body.updateMatrixWorld(true);const pb=new T.Box3();for(const c of body.children)if(c.isMesh||c.isGroup||c.isInstancedMesh)pb.expandByObject(c);if(pb.isEmpty())return false;
+  for(const c of body.children)c.visible=false;
+  const m=src.clone(true),mb=GM.box[type],ps=pb.getSize(new T.Vector3()),ms=mb.getSize(new T.Vector3()),k=Math.min(ps.z/Math.max(1e-4,ms.z),ps.y*1.35/Math.max(1e-4,ms.y));
+  m.scale.setScalar(k);m.position.set(-(mb.min.x+mb.max.x)/2*k,(pb.min.y+pb.max.y)/2-(mb.min.y+mb.max.y)/2*k,pb.max.z-mb.max.z*k);
+  if(tint!=null)m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.lerp(new T.Color(tint),.28)}});
+  body.add(m);out.model=m;out.mz.position.z=pb.max.z-(mb.max.z-mb.min.z)*k-.005;
+  const cfg=GM_CFG[type];if(cfg.mag){let mg=null;m.traverse(o=>{if(!mg&&cfg.mag.test(o.name))mg=o});if(mg){if(kit.drum)mg.visible=false;else{out.mag=mg}}}
+  const sp=m.getObjectByName('__spin');if(sp)out.spin=sp;
+  return true;
 }
 const THUMBS={};
 function makeThumbs(){
@@ -1453,7 +1517,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.26';
+const GAME_VER='2026.12.27';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -3571,7 +3635,14 @@ const GFX=[
 for(const [k] of GFX)if(SET[k]===undefined)SET[k]='auto';if(SET.showFps===undefined)SET.showFps=false;
 const gfxCustom=()=>GFX.some(([k])=>SET[k]!=='auto');
 let gfxCamKey='';
-function buildSound(){
+function buildCredits(){
+  const el=$('ctlCredits');if(!el||el.childElementCount)return;
+  const p=document.createElement('p');p.textContent='3D gun models from Sketchfab, used under the Creative Commons Attribution 4.0 licence. Changed for the game: resized, turned, made smaller for phones, and tinted for some weapon variants.';el.appendChild(p);
+  for(const [slot,title,author,url] of GUN_CREDITS){const r=document.createElement('div');const b=document.createElement('b');b.textContent=slot+': ';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title;r.append(b,a,' by '+author+' · CC BY 4.0');el.appendChild(r)}
+  const s=document.createElement('div');s.textContent='Soldier character: three.js example model (Mixamo).';el.appendChild(s);
+  const l=document.createElement('div');const la=document.createElement('a');la.href='https://creativecommons.org/licenses/by/4.0/';la.target='_blank';la.rel='noopener';la.textContent='Licence: creativecommons.org/licenses/by/4.0';l.appendChild(la);el.appendChild(l);
+}
+function buildSound(){buildCredits();
   const g=$('ctlSound');g.textContent='';
   for(const [k,l] of [['sound','Sound effects'],['music','Music']]){const w=document.createElement('label');w.className='tg';w.textContent=l;const c=document.createElement('input');c.type='checkbox';c.id='s_'+k;c.checked=!!SET[k];
     c.onchange=()=>{SET[k]=c.checked;saveSet();if(k==='sound'&&master)master.gain.value=SET.sound?1:0;if(k==='music'){musicStart();musicVolume()}};w.appendChild(c);g.appendChild(w)}
@@ -4186,7 +4257,7 @@ function acMove(id,me,np){
   const d=Math.hypot(np[0]-op[0],np[1]-op[1]);if(d>2.5+32*dt)acFlag(id,2,'moved '+d.toFixed(1)+' m in '+dt.toFixed(2)+' s');
 }
 /* ================= boot ================= */
-makeThumbs();setAuthMode('login');
+makeThumbs();setAuthMode('login');setTimeout(gmLoad,1200);
 (async()=>{
   let cached=null;try{const d=JSON.parse(LS.get('lighttag-profile'));if(d)cached=d}catch(e){}
   if(!ONLINE){if(cached)signedIn('',cached);else show('sAuth');return}
