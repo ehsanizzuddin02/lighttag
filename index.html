@@ -818,7 +818,7 @@ function startShow(){
   if(!T||!P)return;
   try{
     if(!SR){
-      SR=new T.WebGLRenderer({canvas:$('show'),alpha:true,antialias:true});SR.setPixelRatio(Math.min(devicePixelRatio||1,2));SR.outputColorSpace=T.SRGBColorSpace;SR.toneMapping=T.ACESFilmicToneMapping;
+      SR=new T.WebGLRenderer({canvas:$('show'),alpha:true,antialias:!SET.saver,powerPreference:'low-power'});SR.setPixelRatio(Math.min(devicePixelRatio||1,SET.saver?1:1.25));SR.outputColorSpace=T.SRGBColorSpace;SR.toneMapping=T.ACESFilmicToneMapping;
       SS=new T.Scene();SS.environment=envFor(SR);SS.add(new T.HemisphereLight(0xe0e8ff,0x2a1040,1.2));
       const d=new T.DirectionalLight(0xffffff,2.6);d.position.set(2,3,4);SS.add(d);
       const r=new T.DirectionalLight(0xff3d6e,3);r.position.set(-4,1,-2);SS.add(r);
@@ -842,7 +842,7 @@ function showLoop(t){
   if(w&&h&&(cv.width!==Math.round(w*pr)||cv.height!==Math.round(h*pr))){SR.setSize(w,h,false);SC.aspect=w/h;SC.updateProjectionMatrix()}
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   SG.rotation.y=still?.35:Math.sin(t/1500)*.45;SG.rotation.x=.1;SG.position.y=still?0:Math.sin(t/700)*.06;
-  SR.render(SS,SC);requestAnimationFrame(showLoop);
+  if(t-(showLoop.t||0)>=(SET.saver?66:32)){showLoop.t=t;SR.render(SS,SC)}requestAnimationFrame(showLoop);
 }
 
 /* ================= leaderboard ================= */
@@ -1259,15 +1259,16 @@ async function loadAI(step){
   }catch(e){return false}
 }
 // Pick the sharpest mode that still runs at 60fps; fall back to 4K/30 or 1080p if 60 isn't offered.
-const CAM_SHARP=[[3840,2160,60],[2560,1440,60],[1920,1080,60],[1280,720,60],[3840,2160,30],[1920,1080,30]],CAM_SMOOTH=[[1280,720,60],[1280,720,30]];
+const CAM_SHARP=[[1920,1080,60],[1280,720,60],[1920,1080,30],[1280,720,30]],CAM_SMOOTH=[[1280,720,60],[1280,720,30]];
 // Smooth = lighter camera, graphics and AI rate (default on Android). Sharp = full quality (default on iPhone).
 const Q=()=>{
-  const b=SET.sharp?{cam:CAM_SHARP,w:3840,h:2160,pr:1.5,dpr:2,det:0,obj:200,ai:640,lum:300}:{cam:CAM_SMOOTH,w:1280,h:720,pr:1,dpr:1,det:66,obj:450,ai:480,lum:900};
+  const b=SET.sharp?{cam:CAM_SHARP,w:1920,h:1080,pr:1.25,dpr:1.5,det:33,obj:250,ai:560,lum:400}:{cam:CAM_SMOOTH,w:1280,h:720,pr:1,dpr:1,det:66,obj:450,ai:480,lum:900};
   const f=SET.camFps&&SET.camFps!=='auto'?+SET.camFps:0;
   if(SET.camRes&&SET.camRes!=='auto'){const h=+SET.camRes,w=Math.round(h*16/9);b.w=w;b.h=h;b.cam=f?[[w,h,f]]:[[w,h,60],[w,h,30]]}
   else if(f)b.cam=b.cam.map(c=>[c[0],c[1],f]);
   if(SET.rscale&&SET.rscale!=='auto'){b.pr=+SET.rscale;b.dpr=Math.max(1,+SET.rscale)}
   const A={low:[140,800,400],normal:[66,450,480],high:[0,200,640]}[SET.aiRate];if(A){b.det=A[0];b.obj=A[1];b.ai=A[2]}
+  if(SET.saver){b.cam=[[1280,720,30]];b.w=1280;b.h=720;b.pr=Math.min(b.pr,.75);b.dpr=1;b.det=140;b.obj=800;b.ai=400;b.lum=1200}
   return b};
 async function openBestCamera(step){
   try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}
@@ -1518,7 +1519,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.28';
+const GAME_VER='2026.12.29';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1784,6 +1785,7 @@ let tracks=[],phones=[],lastDet=0,firing=false,pops=[],booms=[],last=0,Z=1,nextC
 function startGame(practice){
   if(S.on)return;
   init3D();
+  setTimeout(()=>{if(S.on&&!S.vmode&&!camOk)openBestCamera().then(()=>{camOk=true;if(S.vmode)camPause();else startDetect()}).catch(()=>{})},50);
   Object.assign(S,{on:true,practice:!!practice,earnC:0,earnX:0,start:performance.now(),paid:0,gun:'pistol',stats:{shots:0,hits:0,heads:0,dmg:0,best:0},air:0,zmode:false,uavUntil:0,fbDone:0,lastDealt:performance.now(),t0:S.t0||Date.now()});
   $('bAir').hidden=true;$('uav').hidden=true;$('tauntMenu').hidden=true;qrInit();
   resetMatch();show('sArena');P.matches++;save();
@@ -2130,7 +2132,7 @@ const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function frame(now){
   if(!S.on)return;
   requestAnimationFrame(frame);
-  const cap=+SET.fpsCap;if(cap&&now-(frame.t||0)<1000/cap-3)return;frame.t=now;
+  const cap=SET.saver?30:(+SET.fpsCap||60);if(now-(frame.t||0)<1000/cap-3)return;frame.t=now;
   try{frameBody(now)}catch(e){reportErr(e)}
 }
 function frameBody(now){
@@ -2207,7 +2209,7 @@ function watchFps(now){
 async function setQuality(sharp){
   SET.sharp=!!sharp;LS.set('lighttag-settings',JSON.stringify(SET));slowT=0;fpsE=60;
   if(R){R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));R.setSize(innerWidth,innerHeight,false)}
-  try{await openBestCamera();camOk=true}catch(e){}
+  if(S.vmode)return;try{await openBestCamera();camOk=true}catch(e){}
 }
 let errT=0;
 function reportErr(e){
@@ -2870,7 +2872,7 @@ function buildArena(mapId){
     }else if(mapId==='tower'){
       // ---- Tower of Ra: round tower, ground + 3 floors joined by spiral stairs along the wall. Top floor is open to the sky ----
       const R=22,FH=4.5,NF=3,RI=[0,7,8.5,10],STEPS=11,DA=.066,RISE=FH/STEPS,A0=[0,2.1,4.2],SPAN=STEPS*DA,SR0=18.1,SR1=21.7;
-      const ang=(x,z)=>{let a=Math.atan2(-z,x);return a<0?a+Math.PI*2:a},inArc=(a,a0,a1)=>{a=((a-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return a<=a1-a0};
+      const rayHits=[];const ang=(x,z)=>{let a=Math.atan2(-z,x);return a<0?a+Math.PI*2:a},inArc=(a,a0,a1)=>{a=((a-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return a<=a1-a0};
       const F=o=>std(Object.assign({flatShading:true},o)),inv=new T.MeshBasicMaterial({visible:false});
       const stoneT=tx((x,n)=>{x.fillStyle='#c49a62';x.fillRect(0,0,n,n);const r=rnd(21);for(let j=0;j<8;j++)for(let i=0;i<4;i++){const k=r();x.fillStyle='rgb('+(186+k*30|0)+','+(144+k*26|0)+','+(94+k*20|0)+')';x.fillRect(i*64+(j%2)*32+2,j*32+2,60,28)}
         for(let i=0;i<2500;i++){x.fillStyle='rgba(60,35,10,'+r()*.12+')';x.fillRect(r()*n,r()*n,2,2)}},1);
@@ -2879,17 +2881,26 @@ function buildArena(mapId){
       const wallM=std({map:stoneT,roughness:.95,side:T.DoubleSide}),floorM=std({map:tileT,roughness:.9,side:T.DoubleSide}),edgeM=F({color:0x9a7448}),gold=std({color:0xd9a93a,metalness:.8,roughness:.3}),lapis=std({color:0x1f3f9a,roughness:.5});
       stoneT.repeat.set(16,4);tileT.repeat.set(9,9);
       // outer wall (visual) + a ring of invisible colliders around it
-      deco(new T.CylinderGeometry(R,R,FH*NF+3.2,72,1,true),wallM,0,(FH*NF+3.2)/2,0);
+      rayHits.push(deco(new T.CylinderGeometry(R,R,FH*NF+3.2,72,1,true),wallM,0,(FH*NF+3.2)/2,0));
       for(let i=0;i<36;i++){const a=i/36*Math.PI*2;deco(new T.BoxGeometry(1.4,.9,1),F({color:0xb58c58}),Math.cos(a)*R,FH*NF+3.6,-Math.sin(a)*R).rotation.y=a+Math.PI/2}
-      for(let x=-HF;x<HF;x+=1.5)for(let z=-HF;z<HF;z+=1.5){const r=Math.hypot(x+.75,z+.75);if(r>R+.15&&r<R+2.6)block(1.5,FH*NF+3.5,1.5,inv,x+.75,z+.75,0,0,true)}
-      // floors: smooth ring you see, 1 m collider tiles merged into strips (holes for the atrium and the stairwell)
-      const hole=(k,a)=>k>0&&inArc(a,A0[k-1]-.06,A0[k-1]+SPAN-.035);
+      // exact collision for the round parts: outer wall, ring floors with their stairwell holes, and the spiral steps
+      const HOLE_R=SR0-.9,holeAt=(k,a)=>k>0&&inArc(a,A0[k-1]-.12,A0[k-1]+SPAN-.035);
+      const floorAt=(k,x,z)=>{const r=Math.hypot(x,z);return r>=RI[k]&&r<=R&&!(r>HOLE_R&&holeAt(k,ang(x,z)))};
+      const stepTop=(k,r,a)=>{if(r<SR0-.05||r>SR1+.05)return -1;let rel=((a-A0[k])%(Math.PI*2)+Math.PI*2)%(Math.PI*2);if(rel>SPAN)return -1;return k*FH+Math.min(STEPS,Math.floor(rel/DA)+1)*RISE};
+      const probe=(x,z,rad)=>{const out=[[x,z]];for(let i=0;i<8;i++){const t=i/8*Math.PI*2;out.push([x+Math.cos(t)*rad,z+Math.sin(t)*rad])}return out};
+      const mapGround=(x,z,y)=>{let g=0;for(const [px,pz] of probe(x,z,PR*.6)){const r=Math.hypot(px,pz),a=ang(px,pz);
+          for(let k=1;k<=NF;k++){const F=k*FH;if(F<=y+.45&&F>g&&floorAt(k,px,pz))g=F}
+          for(let k=0;k<NF;k++){const t=stepTop(k,r,a);if(t>=0&&t<=y+.45&&t>g)g=t}}return g};
+      const mapBlock=(x,z,y)=>{if(Math.hypot(x,z)>R-PR-.1)return true;
+        for(const [px,pz] of probe(x,z,PR)){const r=Math.hypot(px,pz),a=ang(px,pz);
+          for(let k=0;k<NF;k++){const t=stepTop(k,r,a);if(t>y+.45&&k*FH<y+1.7)return true}
+          for(let k=1;k<=NF;k++){const F=k*FH;if(F>y+.45&&F-.3<y+1.7&&floorAt(k,px,pz))return true}}return false};
+      const mapCeil=(x,z,y)=>{let c=1e9;for(let k=1;k<=NF;k++){const b=k*FH-.3;if(b>=y+1.3&&b<c&&floorAt(k,x,z))c=b}return c};
       for(let k=1;k<=NF;k++){const y=k*FH,ri=RI[k];
-        for(let zi=-R;zi<R;zi++){let run=null;const flush=()=>{if(run){block(run[1]-run[0],.3,1,inv,(run[0]+run[1])/2,zi+.5,y-.3,0,true);run=null}};
-          for(let xi=-R;xi<=R;xi++){const x=xi+.5,z=zi+.5,r=Math.hypot(x,z),ok=xi<R&&r>=ri+.15&&r<=R-.1&&!(r>SR0-.3&&hole(k,ang(x,z)));if(ok){if(!run)run=[xi,xi+1];else run[1]=xi+1}else flush()}flush()}
-        const a0=A0[k-1]+SPAN-.035,a1=A0[k-1]-.06+Math.PI*2-a0;
-        const inner=deco(new T.RingGeometry(ri,SR0-.3,72,1),floorM,0,y,0);inner.rotation.x=-Math.PI/2;
-        const outer=deco(new T.RingGeometry(SR0-.3,R,72,1,a0,a1),floorM,0,y,0);outer.rotation.x=-Math.PI/2;
+        const a0=A0[k-1]+SPAN-.035,a1=A0[k-1]-.12+Math.PI*2-a0;
+        const inner=deco(new T.RingGeometry(ri,HOLE_R,72,1),floorM,0,y,0);inner.rotation.x=-Math.PI/2;
+        const outer=deco(new T.RingGeometry(HOLE_R,R,72,1,a0,a1),floorM,0,y,0);outer.rotation.x=-Math.PI/2;rayHits.push(inner,outer);
+        const under=deco(new T.RingGeometry(ri,R,72,1),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}),0,y-.3,0);under.rotation.x=Math.PI/2;
         deco(new T.CylinderGeometry(ri,ri,.3,72,1,true),edgeM,0,y-.15,0);
         const trim=deco(new T.TorusGeometry(ri+.05,.06,6,72),gold,0,y+.02,0);trim.rotation.x=Math.PI/2;
         // columns hold up each floor at its inner edge
@@ -2897,8 +2908,7 @@ function buildArena(mapId){
       // spiral stairs: three flights placed around the wall so you cross each floor to reach the next
       const stepM=F({color:0xc8a26c});
       for(let k=0;k<NF;k++)for(let i=0;i<STEPS;i++){const a=A0[k]+(i+.5)*DA,top=k*FH+(i+1)*RISE,base=k*FH;
-        for(const r of [18.7,19.9,21.1])block(1.2,top-base,1.2,inv,Math.cos(a)*r,-Math.sin(a)*r,base,0,true);
-        const st=deco(new T.BoxGeometry(SR1-SR0,top-base,1.45),stepM,Math.cos(a)*19.9,base+(top-base)/2,-Math.sin(a)*19.9);st.rotation.y=a}
+        const st=deco(new T.BoxGeometry(SR1-SR0,top-base,1.42),stepM,Math.cos(a)*19.9,base+(top-base)/2,-Math.sin(a)*19.9);st.rotation.y=a;rayHits.push(st)}
       // ground floor: Ra obelisk and sun disk in the middle, braziers, cover
       block(3.2,1,3.2,F({color:0xb38a56}),0,0);block(1.6,9,1.6,F({color:0xd8b27a}),0,0,1);deco(new T.ConeGeometry(1.15,1.6,4),gold,0,10.8,0).rotation.y=Math.PI/4;
       {const disk=deco(new T.TorusGeometry(1.6,.18,10,40),gold,0,6.5,-.9);const sunM=new T.MeshBasicMaterial({color:0xffb23a,toneMapped:false});deco(new T.CircleGeometry(1.4,32),sunM,0,6.5,-.82)}
@@ -2917,7 +2927,8 @@ function buildArena(mapId){
       anim.push((t)=>{for(let i=0;i<fires.length;i++)fires[i].scale.set(1,.8+.3*Math.abs(Math.sin(t*9+i*1.7)),1)});
       const sp={blue:[],red:[]};for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.4;sp.blue.push([Math.cos(a)*13,-Math.sin(a)*13]);sp.red.push([Math.cos(a+.2)*15.5,-Math.sin(a+.2)*15.5])}
       const loot=[];for(let k=0;k<=NF;k++)for(let i=0;i<5;i++){const a=i/5*Math.PI*2+k*.7+.15,r=k?(RI[k]+SR0)/2+1.2:11;loot.push([Math.cos(a)*r,k*FH,-Math.sin(a)*r])}
-      V_BS={loot,sites:null,spawns:sp,pads:[['LT:AMMO',Math.cos(1)*10,-Math.sin(1)*10],['LT:HEAL',Math.cos(2.6)*10,-Math.sin(2.6)*10],['LT:ARMOR',Math.cos(3.8)*10,-Math.sin(3.8)*10],['LT:SHIELD',Math.cos(5)*10,-Math.sin(5)*10],['LT:AIRSTRIKE',Math.cos(.2)*16,-Math.sin(.2)*16]]};
+      solid.push(...rayHits);
+      V_BS={loot,mapGround,mapBlock,mapCeil,sites:null,spawns:sp,pads:[['LT:AMMO',Math.cos(1)*10,-Math.sin(1)*10],['LT:HEAL',Math.cos(2.6)*10,-Math.sin(2.6)*10],['LT:ARMOR',Math.cos(3.8)*10,-Math.sin(3.8)*10],['LT:SHIELD',Math.cos(5)*10,-Math.sin(5)*10],['LT:AIRSTRIKE',Math.cos(.2)*16,-Math.sin(.2)*16]]};
     }else if(mapId==='tomb'){
       // ---- Pharaoh's Tomb: inside a pyramid. Grand burial chamber in the middle, entrance hall (B) north, mummy crypt (R) south ----
       const GRID=['####################','#L..#.B.B..B.B.#..L#','#...#..........#...#','#.U.###..TT..###.U.#','#.......#....#.....#','###.###.#....#.###.#','#.....#P......P#...#','#.A...#........#.A.#','#.....T...SS...T...#','#L....#........#..L#','###.###P......P###.#','#.........##.......#','#.G.#.........#..G.#','#...#.###..###.#...#','#.L.#.#R.S.S.R.#.L.#','#...#.#R.....R.#...#','#.......U...U......#','####################'];
@@ -2955,7 +2966,7 @@ function buildArena(mapId){
       // torches on wall faces that look onto open floor
       {let n=0;for(let r=0;r<R0;r++)for(let c=0;c<C0;c++){if(GRID[r][c]==='#')continue;for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){if(open(r+dr,c+dc))continue;if((r*7+c*3+dr*5+dc)%4)continue;
         const x=cx(c)+dc*(CS/2-.08),z=cz(r)-dr*(CS/2-.08);torch(x,z,-dc,dr);n++}}}
-      const lights=[];for(const [r,c] of [[2,9],[8,4],[8,15],[6,10],[10,10],[14,9],[12,2],[12,17],[2,2],[2,17],[16,9]]){const l=new T.PointLight(0xff9a40,60,16,1.6);l.position.set(cx(c),3.3,cz(r));sc.add(l);lights.push([l,60,r*3+c])}
+      const lights=[];for(const [r,c] of [[2,9],[8,4],[8,15],[6,10],[10,10],[14,9],[12,2],[12,17],[2,2],[2,17],[16,9]].filter((q,i)=>SET.sharp&&!SET.saver||i%2===0)){const l=new T.PointLight(0xff9a40,60,16,1.6);l.position.set(cx(c),3.3,cz(r));sc.add(l);lights.push([l,60,r*3+c])}
       const crate=(x,z,y=0)=>block(1.1,1.1,1.1,F({color:0x7a5534,map:woodT}),x,z,y);
       for(let r=0;r<R0;r++)for(let c=0;c<C0;c++){const ch=GRID[r][c],x=cx(c),z=cz(r);
         if(ch==='B')sp.blue.push([x,z]);else if(ch==='R')sp.red.push([x,z]);
@@ -3083,14 +3094,14 @@ function buildArena(mapId){
   }
   mergeStatic(sc,solid);
   // real-time sun shadows (setting: Auto / Off / Low / High)
-  {const q=mapId==='tomb'||SET.shadows==='off'?0:SET.shadows==='high'?2048:SET.shadows==='low'?1024:(SET.sharp?2048:1024);
+  {const q=mapId==='tomb'||SET.saver||SET.shadows==='off'?0:SET.shadows==='high'?2048:SET.shadows==='low'?1024:(SET.sharp?1024:0);
    sun.castShadow=!!q;if(q){sun.shadow.mapSize.set(q,q);const c=sun.shadow.camera;c.left=-32;c.right=32;c.top=32;c.bottom=-32;c.near=1;c.far=160;c.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.03}
    sc.add(sun.target);
    sc.traverse(o=>{if(o.material===shadowM){o.visible=!q;return}if((o.isMesh)&&o.material&&!o.material.transparent&&o.material.fog!==false&&o.visible){o.castShadow=o!==g;o.receiveShadow=true}});
    if(q){sun.intensity*=1.5;hemi.intensity*=.62;sc.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.35})}
    if(mapId!=='neon'&&mapId!=='tomb'){const st=canvasTex(128,(x,n)=>{const gr=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.18,'rgba(255,245,200,.9)');gr.addColorStop(.45,'rgba(255,220,150,.25)');gr.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=gr;x.fillRect(0,0,n,n)},null,1);
      const sp=new T.Sprite(new T.SpriteMaterial({map:st,fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));const d=sun.position.clone().normalize().multiplyScalar(135);sp.position.copy(d);sp.scale.setScalar(mapId==='roof'?40:28);sc.add(sp)}}
-  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null,loot:V_BS&&V_BS.loot?V_BS.loot:null};return V;
+  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null,loot:V_BS&&V_BS.loot?V_BS.loot:null,mapGround:V_BS&&V_BS.mapGround||null,mapBlock:V_BS&&V_BS.mapBlock||null,mapCeil:V_BS&&V_BS.mapCeil||null};return V;
 }
 // Phones slow down with many separate objects, so join every still object that shares a material into one mesh.
 function mergeStatic(sc,solid){
@@ -3109,15 +3120,16 @@ function mergeStatic(sc,solid){
   }
 }
 // obstacles block you unless you're standing higher than them; you can stand on anything you can reach
-function blocked(x,z,y=0){const L=(V.half||18)-.4;if(Math.abs(x)>L||Math.abs(z)>L)return true;for(const c of V.col)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR&&c[5]>y+.45&&c[4]<y+1.7)return true;return false}
-function ceilAt(x,z,y){let c=1e9;for(const k of V.col)if(x>k[0]-PR*.6&&x<k[1]+PR*.6&&z>k[2]-PR*.6&&z<k[3]+PR*.6&&k[4]>=y+1.3&&k[4]<c)c=k[4];return c}
-function groundAt(x,z,y){let g=0;for(const c of V.col)if(x>c[0]-PR*.6&&x<c[1]+PR*.6&&z>c[2]-PR*.6&&z<c[3]+PR*.6&&c[5]<=y+.45&&c[5]>g)g=c[5];return g}
+function blocked(x,z,y=0){const L=(V.half||18)-.4;if(Math.abs(x)>L||Math.abs(z)>L)return true;if(V.mapBlock&&V.mapBlock(x,z,y))return true;for(const c of V.col)if(x>c[0]-PR&&x<c[1]+PR&&z>c[2]-PR&&z<c[3]+PR&&c[5]>y+.45&&c[4]<y+1.7)return true;return false}
+function ceilAt(x,z,y){let c=V.mapCeil?V.mapCeil(x,z,y):1e9;for(const k of V.col)if(x>k[0]-PR*.6&&x<k[1]+PR*.6&&z>k[2]-PR*.6&&z<k[3]+PR*.6&&k[4]>=y+1.3&&k[4]<c)c=k[4];return c}
+function groundAt(x,z,y){let g=V.mapGround?V.mapGround(x,z,y):0;for(const c of V.col)if(x>c[0]-PR*.6&&x<c[1]+PR*.6&&z>c[2]-PR*.6&&z<c[3]+PR*.6&&c[5]<=y+.45&&c[5]>g)g=c[5];return g}
 function vSpawn(){
   const t=!S.practice&&teamMode()?teamOf(myId):null,list=t?V.spawns[t]:[...V.spawns.blue,...V.spawns.red],s=list[Math.floor(Math.random()*list.length)];
   for(let i=0;i<12;i++){PL.x=s[0]+(Math.random()-.5)*(i<8?1:0);PL.z=s[1]+(Math.random()-.5)*(i<8?1:0);if(!blocked(PL.x,PL.z,0))break}
   PL.yaw=PL.z>0?0:Math.PI;PL.pitch=0;PL.y=0;PL.vy=0;PL.ground=true;PL.crouch=false;PL.cr=0;PL.prop=Math.floor(Math.random()*PROPS.length);$('bCrouch').classList.remove('on');
 }
-function startVirtual(){loadModel();
+function camPause(){try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}try{video.srcObject=null}catch(e){}camOk=false}
+function startVirtual(){loadModel();camPause();
   buildArena(S.practice?$('prMap').value:HS.map);S.vmode=true;video.hidden=true;$('joy').hidden=false;$('mini').hidden=false;$('compass').hidden=true;$('bJump').hidden=$('bCrouch').hidden=false;applyCtl();
   for(const id in AV){V.scene.remove(AV[id].g);delete AV[id]}ZOMB=[];vSpawn();
   banner((MAPS[V.mapId]||MAPS.yard).n.toUpperCase());
@@ -3634,7 +3646,7 @@ $('frCopy').onclick=async()=>{try{await navigator.clipboard.writeText(myFid());t
 const GFX=[
   ['camRes','Camera resolution',[['auto','Auto'],['480','480p'],['720','720p'],['1080','1080p'],['1440','1440p'],['2160','4K']]],
   ['camFps','Camera frame rate',[['auto','Auto'],['30','30 fps'],['60','60 fps']]],
-  ['fpsCap','Game frame rate',[['auto','Max'],['30','30 fps'],['45','45 fps'],['60','60 fps']]],
+  ['fpsCap','Game frame rate',[['auto','Auto (60 fps)'],['30','30 fps'],['45','45 fps'],['60','60 fps']]],
   ['rscale','3D sharpness',[['auto','Auto'],['0.6','Low'],['0.8','Medium'],['1','High'],['1.5','Ultra'],['2','Max']]],
   ['aiRate','AI detection speed',[['auto','Auto'],['low','Battery saver'],['normal','Normal'],['high','Fast']]],
   ['shadows','Real-time shadows',[['auto','Auto'],['off','Off'],['low','Low'],['high','High']]]
@@ -3661,6 +3673,8 @@ function buildGfx(){
   for(const [k,l,opts] of GFX){const w=document.createElement('label');w.className='csl';const t=document.createElement('span');t.textContent=l;
     const s=document.createElement('select');s.id='g_'+k;for(const [v,n] of opts)s.add(new Option(n,v));s.value=String(SET[k]);
     s.onchange=()=>{SET[k]=s.value;saveSet();if(k==='shadows'){if(V&&!S.vmode)V=null;else toast('Shadows change on the next match')}applyGfx(k==='camRes'||k==='camFps')};w.append(t,s);g.appendChild(w)}
+  {const w=document.createElement('label');w.className='tg';w.textContent='Battery saver (cooler phone: 30 fps, lower detail)';const c=document.createElement('input');c.type='checkbox';c.id='g_saver';c.checked=!!SET.saver;
+    c.onchange=()=>{SET.saver=c.checked;saveSet();applyGfx(true);toast(SET.saver?'Battery saver on':'Battery saver off')};w.appendChild(c);g.appendChild(w)}
   const w=document.createElement('label');w.className='tg';w.textContent='Show FPS counter';const c=document.createElement('input');c.type='checkbox';c.checked=!!SET.showFps;
   c.onchange=()=>{SET.showFps=c.checked;saveSet();$('fpsTag').hidden=!SET.showFps};w.appendChild(c);g.appendChild(w);
   $('gfxNow').textContent=(camInfo?'Camera now: '+camInfo+'.  ':'')+'Presets: pause menu → Sharp graphics on/off. Lower settings = smoother on older phones.';
@@ -3668,7 +3682,7 @@ function buildGfx(){
 async function applyGfx(cam){
   try{if(R){R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));R.setSize(innerWidth,innerHeight,false)}}catch(e){}
   slowT=0;fpsE=60;
-  if(cam&&camOk){try{await openBestCamera();toast('Camera: '+camInfo)}catch(e){toast('This camera setting is not supported')}buildGfx()}
+  if(cam&&camOk&&!S.vmode){try{await openBestCamera();toast('Camera: '+camInfo)}catch(e){toast('This camera setting is not supported')}buildGfx()}
 }
 $('fpsTag').hidden=!SET.showFps;
 setInterval(()=>{if(SET.showFps&&S.on)$('fpsTag').textContent=Math.round(fpsE)+' FPS'},500);
