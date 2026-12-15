@@ -129,7 +129,7 @@ function update_(t, rowNum, patch) {
 function profile_(p) {
   const nades = { frag: 0, flash: 0, shield: 0, heal: 0, armor: 0 };
   String(p.grenades || '').split(',').forEach(function (kv) { const a = kv.split(':'); if (a[0] in nades) nades[a[0]] = Number(a[1]) || 0; });
-  return { name: String(p.name), coins: Number(p.coins) || 0, xp: Number(p.xp) || 0, kills: Number(p.kills) || 0, wins: Number(p.wins) || 0,
+  return { name: String(p.name), fid: String(p.uid || '').replace(/-/g, '').slice(0, 8).toUpperCase(), coins: Number(p.coins) || 0, xp: Number(p.xp) || 0, kills: Number(p.kills) || 0, wins: Number(p.wins) || 0,
     matches: Number(p.matches) || 0, mins: Number(p.minutesPlayed) || 0, owned: String(p.weapons || 'pistol').split(',').filter(String),
     nades: nades, lastDaily: String(p.lastDaily || ''), extra: parseExtra_(p.extra, p.rankPoints) };
 }
@@ -156,9 +156,11 @@ function hash_(salt, pass) {
 function newToken_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
 // skins, attachments, missions, achievements and stats, kept as one small JSON cell
 function extra_(d) {
-  const keep = { skins: d.skins, skin: d.skin, att: d.att, attOn: d.attOn, st: d.st, ach: d.ach, ms: d.ms };
+  const friends = (Array.isArray(d.friends) ? d.friends : []).filter(function (f) { return f && /^[A-Z0-9]{6,10}$/.test(String(f.fid)); })
+    .slice(0, 50).map(function (f) { return { fid: String(f.fid), name: clean_(String(f.name || ''), 10) }; });
+  const keep = { skins: d.skins, skin: d.skin, att: d.att, attOn: d.attOn, st: d.st, ach: d.ach, ms: d.ms, friends: friends };
   let j = JSON.stringify(keep);
-  if (j.length > 20000) j = JSON.stringify({ skins: d.skins, skin: d.skin, att: d.att, attOn: d.attOn });
+  if (j.length > 20000) j = JSON.stringify({ skins: d.skins, skin: d.skin, att: d.att, attOn: d.attOn, friends: friends });
   return "'" + j;   // leading quote keeps Sheets from treating it as a formula
 }
 function parseExtra_(v, rp) {
