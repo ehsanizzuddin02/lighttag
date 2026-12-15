@@ -324,6 +324,17 @@ button.tile{font-size:12.5px}
 .addf{width:26px;height:26px;padding:0;margin-left:auto;font-size:18px;line-height:1;clip-path:none;border-radius:50%;flex:none}
 #bProp{right:calc(max(18px,env(safe-area-inset-right)) + 40px);top:54vh;width:86px;height:86px;background:rgba(255,255,255,.08)}
 #bProp small{font-size:10px;letter-spacing:.08em}
+#bMum{right:calc(max(18px,env(safe-area-inset-right)) + 128px);top:22vh;width:76px;height:76px;background:rgba(214,170,70,.3);border-color:#e7c46a;flex-direction:column;overflow:hidden}
+#bMum small{font-size:10px;font-weight:800;letter-spacing:.06em;position:relative}#bMum span{font-size:26px;line-height:1;position:relative}
+#bMum i{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);height:0}#bMum.cd{opacity:.75}
+.mumtint{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(120,85,25,.38) 80%,rgba(60,35,5,.7) 100%)}
+.mumpick[hidden]{display:none}
+.mumpick{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(20,12,2,.82);padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));text-align:center}
+.mumpick h2{margin:0;font-size:26px;color:#f1d68a}.mumpick p{margin:0;opacity:.8;font-size:14px}
+.mumcards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:760px}
+.mumcards button{width:min(220px,29vw);min-width:150px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 10px;border:2px solid #8a6a2a;background:linear-gradient(#3a2a10,#1d1508);color:#fff;clip-path:none;border-radius:12px;text-transform:none;letter-spacing:0}
+.mumcards button.sel{border-color:#ffd36a;box-shadow:0 0 18px rgba(255,200,80,.5)}
+.mumcards b{font-size:17px;color:#ffd36a}.mumcards em{font-style:normal;font-size:30px;line-height:1}.mumcards span{font-size:12px;opacity:.85;line-height:1.35}
 #bBomb{left:calc(50% - 42px);top:70vh;width:84px;height:84px;background:rgba(255,122,26,.35);border-color:#ff9d3d}
 #bBomb small{font-size:11px;font-weight:800;letter-spacing:.08em}
 .bombbar{position:fixed;left:50%;top:62vh;transform:translateX(-50%);width:min(360px,60vw);text-align:center;z-index:4;pointer-events:none}
@@ -559,6 +570,8 @@ body.laying [data-lay] *{pointer-events:none}
   <button class="chpill" id="bVch" aria-label="Voice channel">TEAM</button><div class="talkers" id="talkers"></div><div class="chatlog" id="chatLog"></div><div class="fpstag" id="fpsTag" hidden></div>
   <button class="hbtn" id="bTalk" aria-label="Hold to talk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <div class="compass" id="compass" hidden></div>
+  <button class="rbtn" id="bMum" aria-label="Mummy power" hidden><span id="bMumI"></span><small id="bMumT">POUNCE</small><i id="bMumCd"></i></button>
+  <div class="mumtint" id="mumTint" hidden></div>
   <button class="rbtn" id="bAir" hidden>AIR<br>STRIKE</button>
   <div class="uav" id="uav" hidden></div>
   <div class="storm" id="stormFx" hidden>STORM: deal damage or lose HP</div>
@@ -1240,6 +1253,7 @@ const MODES={
   ctf:{n:'Capture the Flag',d:'Scan the enemy flag QR code, bring it to your own flag QR. First to 3.',team:1},
   prop:{n:'Prop Hunt',d:'Virtual arena. Hiders turn into objects and get 30 s to hide. Seekers hunt them; shooting the wrong object costs HP. Found props join the seekers. Props win if one survives 3 minutes.',team:1,vr:1},
   bomb:{n:'Bomb Defusal',d:'Virtual arena. Red attacks: carry the bomb to site A or B and plant it. Blue defends: stop them or defuse it. One life per round. First to 4 rounds.',team:1,vr:1},
+  mummy:{n:'Mummy Mode',d:'Virtual arena. 20 s after the start, some players rise as giant mummies with thousands of HP. A mummy\'s claw turns humans into mummies. Humans win by surviving 3 minutes or putting every mummy to rest. Mummies pick a power: Anubis pounce, Sand Wraith sandstorm or Pharaoh ward.',team:1,vr:1},
   coop:{n:'Co-op Zombies',d:'Virtual arena. Everyone teams up against zombie waves. If you go down, you come back next wave. How far can your squad get?',team:0,vr:1}
 };
 const LADDER=['pistol','mpist','smg','burst','battle','lmg','shotgun','dmr','sniper','deagle','knife'];
@@ -1247,18 +1261,18 @@ const TAUNTS=['Nice shot!','Gotcha!','Come at me!','Good game!'];
 let HS={mode:'tdm',storm:false,map:'yard'},hostTimer=0,lastHitSil=false;
 const teamMode=()=>!!(MODES[HS.mode]||MODES.tdm).team;
 function isFoe(a,b){if(!a||!b||a===b||!ROS[a]||!ROS[b]||HS.mode==='coop')return false;return teamMode()?ROS[a].team!==ROS[b].team:true}
-function hpMax(id){return HS.mode==='prop'&&ROS[id]&&ROS[id].team==='blue'?100:HS.mode==='jugg'&&HS.jugg===id?600:HS.mode==='infect'&&ROS[id]&&ROS[id].team==='red'?300:MAXHP}
+function hpMax(id){if(HS.mode==='mummy'&&HS.mum&&HS.mum[id]&&ROS[id]&&ROS[id].team==='red')return HS.mum[id].max;return HS.mode==='prop'&&ROS[id]&&ROS[id].team==='blue'?100:HS.mode==='jugg'&&HS.jugg===id?600:HS.mode==='infect'&&ROS[id]&&ROS[id].team==='red'?300:MAXHP}
 function maxHp(){return S.practice||!myId||!ROS[myId]?MAXHP:hpMax(myId)}
 function forcedGun(){
   if(S.practice||!ROS[myId])return null;
   if(HS.mode==='gun')return LADDER[Math.min(LADDER.length-1,(HS.lvl&&HS.lvl[myId])||0)];
-  if(HS.mode==='infect'&&teamOf(myId)==='red')return 'knife';
+  if((HS.mode==='infect'||HS.mode==='mummy')&&teamOf(myId)==='red')return 'knife';
   if(HS.mode==='jugg'&&HS.jugg===myId)return 'rifle';
   return null;
 }
 function canStart(){
   const n=players().length;if(HS.mode==='coop')return n>=1;if(HS.mode==='bomb')return count('blue')>=1&&count('red')>=1;if(HS.mode==='prop')return n>=2;if(n<2&&HS.mode!=='tdm'&&HS.mode!=='lts'&&HS.mode!=='ctf')return false;
-  if(teamMode()&&HS.mode!=='infect')return count('blue')>=1&&count('red')>=1;
+  if(teamMode()&&HS.mode!=='infect'&&HS.mode!=='mummy')return count('blue')>=1&&count('red')>=1;
   return n>=2;
 }
 function hostRecv(m,from){
@@ -1277,9 +1291,9 @@ function hostRecv(m,from){
   else if(m.t==='sig'){me.sig=cleanSig(m.sig);me.col=cleanCol(m.col);if(from===myId)setFace(myId,m.face);else hostFace(from,m.face);toAll(lobbyMsg())}
   else if(m.t==='hit'&&roomStarted&&!me.dead&&!(HS.mode==='prop'&&(me.team==='blue'||Date.now()<(HS.hideTill||0)))){const v=ROS[m.to];if(v&&!v.dead&&isFoe(from,m.to))toOne(m.to,{t:'hit',from,dmg:Math.max(0,Math.min(600,Math.round(+m.dmg)||0)),head:!!m.head,sil:!!m.sil})}
   else if(m.t==='flash'&&roomStarted){const v=ROS[m.to];if(v&&isFoe(from,m.to))toOne(m.to,{t:'flash',from})}
-  else if(m.t==='hp'){me.hp=Math.max(0,Math.min(600,+m.hp||0));toAll({t:'hp',id:from,hp:me.hp})}
+  else if(m.t==='hp'){me.hp=Math.max(0,Math.min(30000,+m.hp||0));toAll({t:'hp',id:from,hp:me.hp})}
   else if(m.t==='dead'&&roomStarted&&!me.dead)hostKill(from,m.by,!!m.sil,!!m.head);
-  else if(m.t==='alive'&&roomStarted){if(HS.mode==='lts'||HS.mode==='bomb')return;me.dead=false;me.hp=hpMax(from);toAll({t:'hp',id:from,hp:me.hp,alive:1})}
+  else if(m.t==='alive'&&roomStarted){if(HS.mode==='lts'||HS.mode==='bomb')return;if(HS.mode==='mummy'&&HS.mum&&HS.mum[from]&&HS.mum[from].out)return;me.dead=false;me.hp=hpMax(from);toAll({t:'hp',id:from,hp:me.hp,alive:1})}
   else if(m.t==='say'){toAll({t:'say',id:from,i:Math.max(0,Math.min(TAUNTS.length-1,m.i|0))})}
   else if(typeof hostExtra==='function')hostExtra(m,from,me);
 }
@@ -1296,6 +1310,7 @@ function hostKill(vid,by,sil,head){
   else if(M==='infect'||M==='prop'){if(v.team==='blue'&&(!K||K.team==='red'))v.team='red';if(!players().some(p=>p.team==='blue'))win='red'}
   else if(M==='ctf'){for(const t of ['blue','red'])if(HS.flags[t]===vid){HS.flags[t]=null;toAll({t:'flagmsg',txt:v.name+' dropped the '+(t==='blue'?'Blue':'Red')+' flag. It went home.'})}}
   else if(M==='bomb')bombOnKill(v,vid);
+  else if(M==='mummy')win=mumOnKill(v,vid,K);
   else if(M==='lts'){
     for(const t of ['blue','red'])if(!players().some(p=>p.team===t&&!p.dead)){const o=t==='blue'?'red':'blue';HS.rounds[o]++;if(HS.rounds[o]>=HS.goal)win=o;else setTimeout(nextRound,3500);break}
   }
@@ -1314,6 +1329,7 @@ function hostStart(){
   HS=Object.assign({},HS,{score:{blue:0,red:0},pts:{},lvl:{},rounds:{blue:0,red:0},round:1,flags:{blue:null,red:null},caps:{blue:0,red:0},picks:{},jugg:null,startedAt:Date.now()});
   HS.goal={bomb:4,tdm:5*big,ffa:10,lts:3,jugg:10,gun:LADDER.length,infect:0,ctf:3,prop:0,coop:0}[M];HS.limit={ffa:300e3,jugg:360e3,infect:180e3,ctf:480e3,prop:210e3}[M]||0;HS.vr=HS.vr||!!(MODES[M]||{}).vr;
   if(M==='infect'){ps.forEach(p=>p.team='blue');ps[Math.floor(Math.random()*n)].team='red'}
+  if(M==='mummy'){ps.forEach(p=>p.team='blue');HS.mum={};HS.mumAt=Date.now()+MUMMY.WAIT;HS.limit=MUMMY.WAIT+MUMMY.ROUND}
   if(M==='prop'){const sh=ps.slice().sort(()=>Math.random()-.5),k=Math.max(1,Math.round(n/3));sh.forEach((p,i)=>p.team=i<k?'red':'blue');HS.hideMs=30000;HS.hideTill=Date.now()+30000}
   if(M==='jugg')HS.jugg=ps[Math.floor(Math.random()*n)].id;
   for(const p of ps)Object.assign(p,{kills:0,deaths:0,dead:false,hp:hpMax(p.id)});
@@ -1323,9 +1339,9 @@ function hostStart(){
   clearInterval(hostTimer);if(HS.limit)hostTimer=setInterval(hostTick,1000);
 }
 function hostTick(){
-  if(!roomStarted){clearInterval(hostTimer);return}if(Date.now()-HS.startedAt<HS.limit)return;
+  if(!roomStarted){clearInterval(hostTimer);return}if(HS.mode==='mummy'&&mumHostTick())return;if(Date.now()-HS.startedAt<HS.limit)return;
   const M=HS.mode;let win='draw';
-  if(M==='infect'||M==='prop')win=players().some(p=>p.team==='blue')?'blue':'red';
+  if(M==='infect'||M==='prop'||M==='mummy')win=players().some(p=>p.team==='blue')?'blue':'red';
   else if(M==='ctf')win=HS.caps.blue>HS.caps.red?'blue':HS.caps.red>HS.caps.blue?'red':'draw';
   else{let b=null,tie=false;for(const p of players()){const v=HS.pts[p.id]||0;if(!b||v>b.v){b={id:p.id,v};tie=false}else if(v===b.v)tie=true}win=b&&!tie?b.id:'draw'}
   endRoom(win);
@@ -1335,16 +1351,17 @@ function clientRecv(m){
   if(m.ros)ROS=m.ros;if(m.hs)HS=m.hs;if(HS.score)score=HS.score;if(HS.goal!=null)goal=HS.goal;
   if(m.t==='lobby'){roomStarted=!!m.started;if(!S.on||S.ended)renderRoom()}
   else if(m.t==='reject'){$('lobbyErr').textContent=String(m.why||'Could not join.');dropNet();show('sLobby')}
-  else if(m.t==='start'){feed=[];if(S.on)leaveArena();S.t0=Date.now();startGame(false);if(HS.vr)startVirtual();applyRole();startVoice();if(HS.mode==='jugg'&&HS.jugg)setTimeout(()=>banner(HS.jugg===myId?'YOU ARE THE JUGGERNAUT':nameOf(HS.jugg)+' IS THE JUGGERNAUT'),600);if(HS.mode==='infect')setTimeout(()=>banner(teamOf(myId)==='red'?'YOU ARE THE ZOMBIE':'SURVIVE!'),600);
+  else if(m.t==='start'){feed=[];if(S.on)leaveArena();S.t0=Date.now();startGame(false);if(HS.vr)startVirtual();applyRole();startVoice();if(HS.mode==='jugg'&&HS.jugg)setTimeout(()=>banner(HS.jugg===myId?'YOU ARE THE JUGGERNAUT':nameOf(HS.jugg)+' IS THE JUGGERNAUT'),600);if(HS.mode==='infect')setTimeout(()=>banner(teamOf(myId)==='red'?'YOU ARE THE ZOMBIE':'SURVIVE!'),600);if(HS.mode==='mummy')mumMatchStart();
     if(HS.mode==='prop'){S.hideEnd=performance.now()+(HS.hideMs||30000);setTimeout(()=>{banner(teamOf(myId)==='blue'?'HIDE! YOU ARE A PROP':'SEEKER: WAIT…');speak(teamOf(myId)==='blue'?'Hide':'Seekers wait')},600)}
     if(HS.mode==='coop'){coopClear();S.cw=0;S.cleft=0;S.zkills=0;setTimeout(()=>banner('SQUAD UP: ZOMBIES INCOMING'),600)}}
-  else if(m.t==='hit'){lastHitBy=m.from;lastHitSil=!!m.sil;S.lastHitHead=!!m.head;takeHit(Math.max(0,Math.min(600,+m.dmg||0)),!!m.head)}
+  else if(m.t==='hit'){lastHitBy=m.from;lastHitSil=!!m.sil;S.lastHitHead=!!m.head;takeHit(Math.max(0,Math.min(600,+m.dmg||0)),!!m.head,m.from)}
   else if(m.t==='flash')blind();
   else if(m.t==='hp'){const p=ROS[m.id];if(p){p.hp=+m.hp||0;if(m.alive)p.dead=false}hud()}
   else if(m.t==='kill'){
     const v=ROS[m.v],k=ROS[m.k];
     addFeed(k?(m.sil?'???':k.name):'',k?k.team:'',v?v.name:'?',v?v.team:'');
     if(m.k===myId){onKill(m.v,m.head);sendKillcam(m.v)}
+    if(HS.mode==='mummy')mumOnKillMsg(m);
     applyRole();hud();
   }
   else if(m.t==='round'){if(S.on){respawnNow(true);banner('ROUND '+HS.round);speak('Round '+HS.round)}}
@@ -1353,7 +1370,7 @@ function clientRecv(m){
     if(!S.on)return;let won=false,title,msg;
     if(HS.mode==='coop'){title='GAME OVER';msg='Your squad reached wave '+(HS.wave||1)+'.  You killed '+(S.zkills||0)+' zombies.'}
     else if(m.win==='draw'){title='DRAW';msg='Nobody won this time.'}
-    else if(teamMode()||HS.mode==='infect'){won=teamOf(myId)===m.win;title=won?'VICTORY':'DEFEAT';msg=HS.mode==='infect'?(m.win==='blue'?'The humans survived':'The zombies took over'):HS.mode==='prop'?(m.win==='blue'?'The props stayed hidden':'The seekers found every prop'):(m.win==='blue'?'Blue':'Red')+' team wins'}
+    else if(teamMode()||HS.mode==='infect'){won=teamOf(myId)===m.win;title=won?'VICTORY':'DEFEAT';msg=HS.mode==='mummy'?(m.win==='blue'?(players().some(p=>p.team==='red'&&!(HS.mum&&HS.mum[p.id]&&HS.mum[p.id].out))?'The humans survived the curse':'Every mummy was put to rest'):'The mummies took everyone'):HS.mode==='infect'?(m.win==='blue'?'The humans survived':'The zombies took over'):HS.mode==='prop'?(m.win==='blue'?'The props stayed hidden':'The seekers found every prop'):(m.win==='blue'?'Blue':'Red')+' team wins'}
     else{won=m.win===myId;title=won?'VICTORY':'DEFEAT';msg=nameOf(m.win)+' wins'}
     if(won)earn('win');rankResult(won,m.win==='draw');if(m.mvp===myId)track('mvp');
     speak(title==='DRAW'?'Draw':won?'Victory':'Defeat');
@@ -1414,7 +1431,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.21';
+const GAME_VER='2026.12.22';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1438,7 +1455,7 @@ $('bRoomLeave').onclick=()=>{dropNet();show('sLobby')};
 $('bSwitch').onclick=()=>{const t=teamOf(myId);if(t)send({t:'team',team:t==='blue'?'red':'blue'})};
 $('bStart').onclick=hostStart;
 const roomSet=()=>send({t:'room',mode:$('modeSel').value,storm:$('stormT').checked,vr:$('vrT').checked,map:$('mapSel').value});
-$('modeSel').onchange=()=>{if($('modeSel').value==='bomb'&&$('mapSel').options.length)$('mapSel').value='bombsite';roomSet()};$('mapSel').onchange=roomSet;$('stormT').onchange=roomSet;$('vrT').onchange=roomSet;
+$('modeSel').onchange=()=>{if($('modeSel').value==='bomb'&&$('mapSel').options.length)$('mapSel').value='bombsite';if($('modeSel').value==='mummy'&&$('mapSel').options.length&&$('mapSel').value==='yard')$('mapSel').value='town';roomSet()};$('mapSel').onchange=roomSet;$('stormT').onchange=roomSet;$('vrT').onchange=roomSet;
 function renderRoom(){
   for(const t of ['blue','red']){
     const box=$('slots_'+t);box.textContent='';const list=players().filter(p=>p.team===t);
@@ -1455,7 +1472,7 @@ function renderRoom(){
   $('bStart').hidden=!isHost;$('bStart').disabled=!ok;
   const sel=$('modeSel');if(!sel.options.length)for(const k in MODES){const o=document.createElement('option');o.value=k;o.textContent=MODES[k].n;sel.appendChild(o)}
   sel.value=HS.mode;sel.disabled=!isHost;$('stormT').checked=!!HS.storm;$('stormT').disabled=!isHost;$('vrT').checked=!!HS.vr;$('vrT').disabled=!isHost||!!M.vr;{const ms=$('mapSel');if(!ms.options.length)for(const k in MAPS)ms.add(new Option(MAPS[k].n,k));ms.value=HS.map||'yard';ms.disabled=!isHost;$('mapW').hidden=!HS.vr}
-  $('roomHint').textContent=(HS.vr?'Virtual arena on '+(MAPS[HS.map]||MAPS.yard).n+': everyone plays in the same 3D map from anywhere. ':'')+M.d+(M.team||HS.mode==='infect'||HS.mode==='coop'?(HS.mode==='prop'?'  Teams are picked randomly at the start.':HS.mode==='coop'?'  Everyone is on the same side.':''):'  Teams don\'t matter in this mode.')+(isHost?(ok?'':'  Need more players to start.'):'  Waiting for the host to start…');
+  $('roomHint').textContent=(HS.vr?'Virtual arena on '+(MAPS[HS.map]||MAPS.yard).n+': everyone plays in the same 3D map from anywhere. ':'')+M.d+(M.team||HS.mode==='infect'||HS.mode==='coop'?(HS.mode==='prop'||HS.mode==='mummy'?'  Teams are picked randomly at the start.':HS.mode==='coop'?'  Everyone is on the same side.':''):'  Teams don\'t matter in this mode.')+(isHost?(ok?'':'  Need more players to start.'):'  Waiting for the host to start…');
   const me=ROS[myId];$('mySw').style.background=MY.face?'center/cover url('+MY.face+')':MY.col||'transparent';$('mySw').classList.toggle('face',!!MY.face);$('bScan').classList.toggle('need',!MY.sig);
   $('bSwitch').disabled=!me||roomStarted;
 }
@@ -1704,6 +1721,7 @@ function renderScore(){
   if(M==='lts')t.append('R'+(HS.round||1)+'  ',sp('sb',HS.rounds.blue),' – ',sp('sr',HS.rounds.red));
   else if(M==='bomb')bombScore(t,sp);
   else if(M==='ctf')t.append(sp('sb',HS.caps.blue),'  flags  ',sp('sr',HS.caps.red));
+  else if(M==='mummy')mumScore(t,sp);
   else if(M==='infect'){const h=players().filter(p=>p.team==='blue').length,z=players().length-h;t.append(sp('sb',h+' human'+(h===1?'':'s')),'  ·  ',sp('sr',z+' zombie'+(z===1?'':'s')))}
   else if(M==='prop'){const h=players().filter(p=>p.team==='blue').length,w=Math.ceil(((S.hideEnd||0)-performance.now())/1000);t.append(sp('sb',h+' prop'+(h===1?'':'s')+' left'),w>0?'  ·  hiding '+w+'s':'')}
   else if(M==='coop')t.append('Wave '+(S.cw||1)+'  ·  '+(S.cleft||0)+' zombies  ·  '+(S.zkills||0)+' kills');
@@ -1964,8 +1982,9 @@ function explode(n){
   if(n.kind==='frag'){pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,vic?'80  '+vic.name:'80','#ff9d3d');hitMarker(false);if(vic)send({t:'hit',to:vic.id,dmg:80});earn('hit')}
   else{pop(z.rect[0]+z.rect[2]/2,z.rect[1]+20,'BLINDED','#fff');if(vic)send({t:'flash',to:vic.id})}
 }
-function takeHit(d,head){
+function takeHit(d,head,from){
   if(S.dead||S.ended||!S.on)return;
+  if(HS.mode==='mummy'&&!S.practice)d=mumTakeHit(d);
   if(S.shield>0){const a=Math.min(S.shield,d);S.shield-=a;d-=a;beep(1200,.08,'sine')}
   if(S.armor>0){const a=Math.min(S.armor,d*.5);S.armor-=a;d=Math.round(d-a)}
   S.hp=Math.max(0,S.hp-d);
@@ -1977,6 +1996,8 @@ function takeHit(d,head){
     $('over').hidden=false;$('overBig').textContent='ELIMINATED';$('overEarn').textContent='';$('report').textContent='';$('mvpLine').hidden=true;$('bAgain').hidden=$('bExit').hidden=true;$('bSpec').hidden=!canSpectate();
     const by=lastHitBy&&!lastHitSil?'Eliminated by '+nameOf(lastHitBy)+'.  ':'';
     if(!S.practice&&(HS.mode==='lts'||HS.mode==='bomb')){$('overMsg').textContent=by+'You are out until the next round.';return}
+    if(!S.practice&&HS.mode==='mummy'&&teamOf(myId)==='red'){$('overMsg').textContent='Your mummy was put to rest. You are out for this match; watch the rest.';$('bSpec').hidden=!canSpectate();return}
+    if(!S.practice&&HS.mode==='mummy'&&teamOf(myId)==='blue')setTimeout(()=>{toast('You have been mummified!');speak('Mummified')},600);
     if(!S.practice&&HS.mode==='coop'){$('overMsg').textContent='You\'re down. Your squad brings you back next wave.';return}
     if(!S.practice&&(HS.mode==='infect'||HS.mode==='prop')&&teamOf(myId)==='blue')setTimeout(()=>toast(HS.mode==='prop'?'Found! Now you hunt the other props':'You have been infected!'),600);
     let left=RESPAWN/1000;
@@ -2275,7 +2296,7 @@ function applyPick(code){
   banner(QR_ITEMS[code].toUpperCase()+' COLLECTED');hud();
 }
 function hostExtra(m,from,me){
-  if(hostExtra3(m,from,me)||hostParty(m,from,me)||hostChat(m,from,me)||bombHostMsg(m,from,me))return;
+  if(hostExtra3(m,from,me)||hostParty(m,from,me)||hostChat(m,from,me)||bombHostMsg(m,from,me)||mumHostMsg(m,from,me))return;
   if(m.t!=='pick'||!roomStarted||me.dead)return;const code=String(m.code||'');if(!QR_ITEMS[code])return;const now=Date.now();
   if(code.startsWith('LT:FLAG:')){
     if(HS.mode!=='ctf')return toOne(from,{t:'flagmsg',txt:'Flags only work in Capture the Flag'});
@@ -2426,7 +2447,7 @@ function hostExtra3(m,from,me){
   return false;
 }
 function clientExtra3(m){
-  if(clientParty(m)||clientChat(m)||bombClient(m))return;
+  if(clientParty(m)||clientChat(m)||bombClient(m)||mumClient(m))return;
   if(m.t==='poses'){for(const id in m.ps)if(id!==myId&&ROS[id])ROS[id].pos=m.ps[id];return}
   if(m.t==='head')TEAMH[m.id]={h:+m.h||0,t:performance.now()};
   else if(m.t==='cam')playKillcam(m.from,m.frames);
@@ -2969,8 +2990,8 @@ function modelZombie(z){
 }
 
 function makeAvatar(id){
-  const p=ROS[id],team=p?p.team:'blue',tc=teamMode()||HS.mode==='infect'||HS.mode==='prop'?(team==='red'?0xc8303c:0x2a62e8):[0xd8343f,0x2f6bff,0x3fa34d,0xe0a128,0x9b4ad8,0x1fb5b5,0xe0602a,0x8a8f99][Object.keys(ROS).indexOf(id)%8];
-  if(MODEL.g){const ma=modelAvatar(id,tc,team);if(ma)return ma}
+  const p=ROS[id],team=p?p.team:'blue',tc=HS.mode==='mummy'&&team==='red'?0xcdbb8e:teamMode()||HS.mode==='infect'||HS.mode==='prop'?(team==='red'?0xc8303c:0x2a62e8):[0xd8343f,0x2f6bff,0x3fa34d,0xe0a128,0x9b4ad8,0x1fb5b5,0xe0602a,0x8a8f99][Object.keys(ROS).indexOf(id)%8];
+  if(MODEL.g){const ma=HS.mode==='mummy'&&team==='red'?mummyAvatar(id):modelAvatar(id,tc,team);if(ma)return ma}
   const look=avLook(p?p.name:id),shade=(c,k)=>{const o=new T.Color(c);o.multiplyScalar(k);return o.getHex()};
   const skin=avMat(look.skin),shirt=avMat(tc),vest=avMat(shade(tc,.42)),pants=avMat(0x343a31),boots=avMat(0x2a1f17),glove=avMat(0x1b1c1e),metal=avMat(0x1a1b1e),dark=avMat(0x2b2d31);
   const g=new T.Group(),box=(w,h,d,mat,x,y,z,par)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);par.add(m);return m};
@@ -3033,7 +3054,7 @@ function drawTag(a,id){
   x.fillStyle='rgba(0,0,0,.55)';x.fillRect(48,38,160,12);x.fillStyle=foe?'#ff4d5e':'#4d8bff';x.fillRect(50,40,156*hp/mx,8);a.tag.material.map.needsUpdate=true;
 }
 function updateAvatars(dt){
-  for(const id in ROS){if(id===myId)continue;const p=ROS[id];if(!p.pos)continue;let a=AV[id];if(a&&a.team!==p.team){V.scene.remove(a.g);delete AV[id];a=null}a=a||makeAvatar(id);propAv(a,id,p);
+  for(const id in ROS){if(id===myId)continue;const p=ROS[id];if(!p.pos)continue;let a=AV[id];if(a&&(a.team!==p.team||(a.cls||'')!==mumClsOf(id))){V.scene.remove(a.g);delete AV[id];a=null}a=a||makeAvatar(id);propAv(a,id,p);
     if(!a.placed){a.g.position.set(p.pos[0],0,p.pos[1]);a.by=p.pos[5]||0;a.cr=0;a.placed=1}
     a.by+=((p.pos[5]||0)-a.by)*Math.min(1,dt*14);a.cr+=((p.pos[6]?1:0)-a.cr)*Math.min(1,dt*10);a.g.scale.y=1-.3*a.cr;
     a.g.position.x+=(p.pos[0]-a.g.position.x)*Math.min(1,dt*12);a.g.position.z+=(p.pos[1]-a.g.position.z)*Math.min(1,dt*12);
@@ -3051,7 +3072,7 @@ function vFrame(now,dt,W,H){
   const sp=S.dead||S.paused||seekWait()?0:1;let fx=JOY.dx,fz=JOY.dy;if(KEYS.w)fz=-1;if(KEYS.s)fz=1;if(KEYS.a)fx=-1;if(KEYS.d)fx=1;
   const raw=Math.hypot(fx,fz),mag=Math.min(1,raw*(SET.moveSens||1));PL.moving=raw>.04&&mag>.08&&!!sp;
   PL.cr+=((PL.crouch?1:0)-PL.cr)*Math.min(1,dt*10);
-  if(PL.moving){const spd=(mag>.85?5:3.2*Math.min(1,mag/.6))*(adsT>.5?.55:1)*(PL.crouch?.5:1)*((GUNS[S.gun]||{}).mv||1)*dt,sn=Math.sin(PL.yaw),cs=Math.cos(PL.yaw);
+  if(PL.moving){const spd=(mag>.85?5:3.2*Math.min(1,mag/.6))*(adsT>.5?.55:1)*(PL.crouch?.5:1)*((GUNS[S.gun]||{}).mv||1)*mumMv()*dt,sn=Math.sin(PL.yaw),cs=Math.cos(PL.yaw);
     const mx=(cs*fx+sn*fz)/raw*spd,mz=(-sn*fx+cs*fz)/raw*spd;
     if(!blocked(PL.x+mx,PL.z,PL.y))PL.x+=mx;if(!blocked(PL.x,PL.z+mz,PL.y))PL.z+=mz;if(PL.ground)PL.bob+=dt*(mag>.85?13:9)}
   {const gnd=groundAt(PL.x,PL.z,PL.y);PL.vy-=18*dt;PL.y+=PL.vy*Math.min(dt,.05);if(PL.y<=gnd){PL.y=gnd;PL.vy=0;PL.ground=true}else PL.ground=PL.y-gnd<.02}
@@ -3064,6 +3085,7 @@ function vFrame(now,dt,W,H){
   if(!spec)myPropView(cam);coopAnim(dt);
   if(V.anim){const t=now/1000;for(const f of V.anim.slice()){try{f(t,dt)}catch(e){}}}
   try{bombFrame(now,dt)}catch(e){reportErr(e)}
+  try{mumFrame(now,dt)}catch(e){reportErr(e)}
   if(V.sun&&V.sun.castShadow){const o=V.sunOff;V.sun.position.set(PL.x+o.x,o.y,PL.z+o.z);V.sun.target.position.set(PL.x,0,PL.z);V.sun.target.updateMatrixWorld()}
   {const w=$('phWait'),left=seekWait()?Math.ceil((S.hideEnd-performance.now())/1000):0;w.hidden=!left;if(left)$('phWaitN').textContent=left}
   updateAvatars(dt);
@@ -3667,6 +3689,135 @@ $('bInstall').onclick=async()=>{
 };
 $('iosOk').onclick=()=>{$('iosHelp').hidden=true};
 
+
+/* ================= Mummy Mode ================= */
+// Everyone starts human. After WAIT ms the host raises ~1 in 4 players as host mummies with a huge HP pool.
+// A mummy's claw (the knife) turns a human into a mummy. Dead mummies stay down. Humans win at the timer or when no mummy is left.
+const MUMMY={WAIT:20000,ROUND:180000,HOST_HP:2500,HOST_PER:1500,INF_HP:1200,INF_PER:300,REGEN_DELAY:5000,REGEN:.015,
+  CLS:{anubis:{n:'Anubis',icon:'🐺',pw:'POUNCE',cd:8000,d:'Fastest mummy. Pounce leaps you 9 m forward.',hp:1},
+       wraith:{n:'Sand Wraith',icon:'🌪️',pw:'SANDSTORM',cd:15000,d:'Half see-through. Sandstorm blinds every human within 12 m.',hp:.9},
+       pharaoh:{n:'Pharaoh',icon:'👑',pw:'WARD',cd:16000,d:'30% more HP. Ward blocks 75% damage for 4 s and heals 15%.',hp:1.3}}};
+const MUM={dash:null,stag:0,ward:0,lastHurt:0,cd:0,regenT:0,fx:[],picked:false,pickT:0,was:''};
+const isMummy=id=>HS.mode==='mummy'&&!S.practice&&ROS[id]&&ROS[id].team==='red';
+const mumClsOf=id=>HS.mode==='mummy'&&ROS[id]&&ROS[id].team==='red'?((HS.mum&&HS.mum[id]&&HS.mum[id].cls)||'anubis'):'';
+function mumMv(){if(!isMummy(myId))return 1;if(performance.now()<MUM.stag)return .55;return mumClsOf(myId)==='anubis'?1.2:1.1}
+// host
+function mumMakeMax(id,host,humans){const base=host?MUMMY.HOST_HP+MUMMY.HOST_PER*humans:MUMMY.INF_HP+MUMMY.INF_PER*humans,c=MUMMY.CLS[(HS.mum[id]&&HS.mum[id].cls)||'anubis'];return Math.round(base*c.hp)}
+function mumHostTick(){
+  const now=Date.now();
+  if(!HS.mumOn&&now>=HS.mumAt){
+    const ps=players().filter(p=>!p.dead),sh=ps.slice().sort(()=>Math.random()-.5),k=Math.max(1,Math.floor(ps.length/4)),ids=[];
+    sh.slice(0,k).forEach(p=>{p.team='red';ids.push(p.id)});const humans=ps.length-k;HS.mumOn=true;
+    for(const id of ids){HS.mum[id]={cls:'anubis',host:1,base:0};HS.mum[id].base=MUMMY.HOST_HP+MUMMY.HOST_PER*humans;HS.mum[id].max=mumMakeMax(id,1,humans);ROS[id].hp=HS.mum[id].max}
+    toAll({t:'mumturn',ids,ros:ROS,hs:HS});return true;
+  }
+  if(HS.mumOn){const w=mumWin();if(w){endRoom(w);return true}}
+  return false;
+}
+function mumWin(){if(!HS.mumOn)return null;const ps=players();if(!ps.some(p=>p.team==='blue'))return 'red';if(!ps.some(p=>p.team==='red'&&!(HS.mum[p.id]&&HS.mum[p.id].out)))return 'blue';return null}
+function mumOnKill(v,vid,K){
+  if(!HS.mumOn)return null;
+  if(v.team==='red'){if(HS.mum[vid])HS.mum[vid].out=1}
+  else{v.team='red';const humans=players().filter(p=>p.team==='blue').length;HS.mum[vid]={cls:(HS.mum[vid]&&HS.mum[vid].cls)||'anubis',host:0,base:MUMMY.INF_HP+MUMMY.INF_PER*humans};HS.mum[vid].max=mumMakeMax(vid,0,humans)}
+  return mumWin();
+}
+function mumHostMsg(m,from,me){
+  if(m.t==='mumcls'&&HS.mode==='mummy'&&HS.mum&&HS.mum[from]&&MUMMY.CLS[m.c]){const u=HS.mum[from],full=me.hp>=u.max-1;u.cls=m.c;u.max=Math.round(u.base*MUMMY.CLS[m.c].hp);if(full||me.hp>u.max)me.hp=u.max;toAll({t:'mumcls',id:from,hs:HS,ros:ROS});return true}
+  if(m.t==='mumsk'&&roomStarted&&HS.mode==='mummy'&&me.team==='red'&&!me.dead&&HS.mum&&HS.mum[from]){
+    const u=HS.mum[from],c=MUMMY.CLS[u.cls||'anubis'],now=Date.now();if(now-(u.skT||0)<c.cd*.8)return true;u.skT=now;
+    toAll({t:'mumfx',id:from,k:u.cls||'anubis'});
+    if(u.cls==='wraith'&&me.pos)for(const p of players())if(p.team==='blue'&&!p.dead&&p.pos&&Math.hypot(p.pos[0]-me.pos[0],p.pos[1]-me.pos[1])<12)toOne(p.id,{t:'flash',from});
+    return true}
+  return false;
+}
+// client
+function mumMatchStart(){MUM.picked=false;MUM.cd=0;MUM.ward=0;MUM.was='';$('mumPick').hidden=true;setTimeout(()=>{banner('SURVIVE · THE MUMMIES RISE IN '+Math.round(MUMMY.WAIT/1000)+'s');speak('The curse awakens in 20 seconds')},600)}
+function mumClient(m){
+  if(m.t==='mumturn'){const me=m.ids.includes(myId);if(me){S.hp=maxHp();send({t:'hp',hp:S.hp});applyRole();banner('YOU ROSE AS A MUMMY');speak('You are a mummy. Infect them all');mumPick()}
+    else{banner((m.ids.length>1?m.ids.length+' MUMMIES HAVE':nameOf(m.ids[0]).toUpperCase()+' HAS')+' RISEN · RUN!');speak('The mummies have risen. Run')}
+    if(master){const t=actx.currentTime;for(let i=0;i<3;i++)beep(110-i*20,.6,'sawtooth',300)}hud();return true}
+  if(m.t==='mumcls'){if(m.id===myId&&!S.dead){S.hp=Math.min(maxHp(),Math.max(S.hp,(ROS[myId]||{}).hp||0));hud()}return true}
+  if(m.t==='mumfx'){mumFx(m.id,m.k);if(m.id!==myId&&!isMummy(myId)){const nm=nameOf(m.id);if(m.k==='wraith')toast(nm+' summoned a sandstorm!');else if(m.k==='pharaoh')toast(nm+' raised a ward')}return true}
+  return false;
+}
+function mumOnKillMsg(m){
+  if(m.v===myId&&isMummy(myId)&&!(HS.mum[myId]&&HS.mum[myId].out))setTimeout(mumPick,900);
+  if(ROS[m.v]&&ROS[m.v].team==='red'&&HS.mum&&HS.mum[m.v]&&!HS.mum[m.v].out&&m.v!==myId)toast(nameOf(m.v)+' became a mummy');
+  if(HS.mum&&HS.mum[m.v]&&HS.mum[m.v].out){banner(nameOf(m.v).toUpperCase()+' WAS PUT TO REST');speak('Mummy down')}
+}
+function mumPick(){
+  if(MUM.picked||S.ended||!isMummy(myId))return;MUM.picked=true;const box=$('mumCards');box.textContent='';const cur=mumClsOf(myId);
+  for(const k in MUMMY.CLS){const c=MUMMY.CLS[k],b=document.createElement('button');b.className=k===cur?'sel':'';b.dataset.k=k;
+    const e=document.createElement('em');e.textContent=c.icon;const n=document.createElement('b');n.textContent=c.n;const d=document.createElement('span');d.textContent=c.d;b.append(e,n,d);
+    b.onclick=()=>{send({t:'mumcls',c:k});$('mumPick').hidden=true;toast(c.n+': '+c.pw.toLowerCase()+' ready');clearInterval(MUM.pickT)};box.appendChild(b)}
+  $('mumPick').hidden=false;let left=10;const t=()=>{$('mumPickT').textContent='Anubis is picked for you in '+left+' s';if(left--<=0){$('mumPick').hidden=true;clearInterval(MUM.pickT)}};t();clearInterval(MUM.pickT);MUM.pickT=setInterval(t,1000);
+}
+function mumTakeHit(d){
+  if(!isMummy(myId))return d;const now=performance.now();MUM.lastHurt=now;MUM.stag=now+220;
+  if(now<MUM.ward)d=Math.round(d*.25);return d;
+}
+function mumSkill(){
+  if(!isMummy(myId)||S.dead||S.ended||S.paused||!S.vmode)return;const now=performance.now(),c=MUMMY.CLS[mumClsOf(myId)];if(now<MUM.cd)return;
+  MUM.cd=now+c.cd;send({t:'mumsk'});const k=mumClsOf(myId);
+  if(k==='anubis'){PL.vy=5.2;PL.ground=false;MUM.dash={until:now+450,vx:-Math.sin(PL.yaw)*20,vz:-Math.cos(PL.yaw)*20};beep(220,.25,'sawtooth',900)}
+  else if(k==='pharaoh'){MUM.ward=now+4000;S.hp=Math.min(maxHp(),S.hp+Math.round(maxHp()*.15));send({t:'hp',hp:S.hp});beep(660,.5,'sine',1320);hud()}
+  else beep(160,.8,'sawtooth',90);
+  if(peer==null||S.practice)mumFx(myId,k);
+}
+$('bMum').addEventListener('pointerdown',e=>{e.preventDefault();mumSkill()});
+addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='q'&&!(e.target&&e.target.tagName==='INPUT'))mumSkill()});
+function mumFx(id,k){
+  if(!V||!V.scene)return;const a=id===myId?null:AV[id],x=a?a.g.position.x:PL.x,z=a?a.g.position.z:PL.z,y=a?a.g.position.y:PL.y;
+  const n=k==='wraith'?260:k==='pharaoh'?80:60,pos=new Float32Array(n*3),vel=[];
+  for(let i=0;i<n;i++){const an=Math.random()*Math.PI*2,sp=k==='wraith'?4+Math.random()*7:k==='pharaoh'?2.4:1.5+Math.random()*3;pos.set([x,y+.2+Math.random()*(k==='wraith'?2.2:1.4),z],i*3);vel.push([Math.cos(an)*sp,k==='pharaoh'?1.2+Math.random()*1.5:Math.random()*1.2,Math.sin(an)*sp])}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));
+  const mt=new T.PointsMaterial({color:k==='pharaoh'?0xffd36a:k==='wraith'?0xc9a66b:0xb89a6a,size:k==='wraith'?.38:.22,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
+  const pts=new T.Points(g,mt);V.scene.add(pts);MUM.fx.push({pts,vel,t:0,life:k==='wraith'?1.8:1.1});
+  if(id===myId&&k==='wraith'){const b=$('blind');b.style.transition='none';b.style.opacity=.35;setTimeout(()=>{b.style.transition='opacity 1.2s';b.style.opacity=0},200)}
+}
+function mumFrame(now,dt){
+  for(const f of MUM.fx.slice()){f.t+=dt;const p=f.pts.geometry.attributes.position;for(let i=0;i<f.vel.length;i++){p.array[i*3]+=f.vel[i][0]*dt;p.array[i*3+1]+=f.vel[i][1]*dt;p.array[i*3+2]+=f.vel[i][2]*dt;f.vel[i][0]*=.97;f.vel[i][2]*=.97}
+    p.needsUpdate=true;f.pts.material.opacity=Math.max(0,.9*(1-f.t/f.life));if(f.t>=f.life){V.scene.remove(f.pts);f.pts.geometry.dispose();MUM.fx.splice(MUM.fx.indexOf(f),1)}}
+  const on=HS.mode==='mummy'&&!S.practice&&S.on,me=on&&isMummy(myId);
+  $('mumTint').hidden=!me||S.ended;const b=$('bMum');
+  if(!LE.on)b.hidden=!me||S.dead||S.ended;
+  if(!me){if(!$('mumPick').hidden&&!on)$('mumPick').hidden=true;MUM.dash=null;return}
+  const c=MUMMY.CLS[mumClsOf(myId)];if(MUM.was!==c.n){MUM.was=c.n;$('bMumT').textContent=c.pw;$('bMumI').textContent=c.icon}
+  const left=Math.max(0,MUM.cd-now);b.classList.toggle('cd',left>0);$('bMumCd').style.height=(left/c.cd*100)+'%';
+  if(MUM.dash){if(now>MUM.dash.until||S.dead)MUM.dash=null;else{const mx=MUM.dash.vx*dt,mz=MUM.dash.vz*dt;if(!blocked(PL.x+mx,PL.z,PL.y))PL.x+=mx;if(!blocked(PL.x,PL.z+mz,PL.y))PL.z+=mz}}
+  // regenerate when nobody has hit you for a while
+  if(!S.dead&&now-MUM.lastHurt>MUMMY.REGEN_DELAY&&S.hp<maxHp()){S.hp=Math.min(maxHp(),S.hp+maxHp()*MUMMY.REGEN*dt);if(now-MUM.regenT>700){MUM.regenT=now;S.hp=Math.round(S.hp);send({t:'hp',hp:S.hp});hud()}}
+}
+function mumScore(t,sp){
+  const ps=players(),h=ps.filter(p=>p.team==='blue').length,z=ps.filter(p=>p.team==='red'&&!(HS.mum&&HS.mum[p.id]&&HS.mum[p.id].out)).length;
+  if(!HS.mumOn){const w=Math.max(0,Math.ceil((HS.mumAt-Date.now())/1000));t.append(sp('sb',h+' humans'),'  ·  ',sp('sr','mummies rise in '+w+'s'));return}
+  t.append(sp('sb',h+' human'+(h===1?'':'s')),'  ·  ',sp('sr',z+' mumm'+(z===1?'y':'ies')));
+}
+// bandaged mummy built from the soldier model
+function mummyAvatar(id){
+  const p=ROS[id],cls=mumClsOf(id),wraith=cls==='wraith';
+  const g=new T.Group(),r=modelRig(wraith?0x6b5a40:0xd8c9a2,.88);r.m.rotation.y=0;g.add(r.m);
+  r.m.traverse(o=>{if(o.isMesh){const m=o.material;m.map=null;m.normalMap=null;m.color.set(wraith?0x4e4232:0xe6d9b6);m.roughness=1;m.metalness=0;m.emissive=new T.Color(wraith?0x1a1208:0x2a2418);m.emissiveIntensity=1;if(wraith){m.transparent=true;m.opacity=.55;o.castShadow=false}m.needsUpdate=true}});
+  const hb=[],box=(w,h,d,y,head)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));b.position.y=y;b.userData.pid=id;b.userData.head=!!head;g.add(b);hb.push(b);return b};
+  box(.5,.95,.38,1.1);box(.44,.72,.34,.38);box(.3,.32,.32,1.64,true);
+  // loose wraps round the limbs
+  const wrap=new T.MeshStandardMaterial({color:wraith?0x8a7350:0xe9dcb8,roughness:.95,transparent:wraith,opacity:wraith?.55:1});
+  for(const n of ['leftarm','leftforearm','rightarm','rightforearm','leftupleg','leftleg','rightupleg','rightleg','spine','spine2','neck']){const b=r.bone(n);if(!b)continue;
+    for(let i=0;i<2;i++){const big=n.startsWith('spine'),t=new T.Mesh(new T.TorusGeometry(big?.17:.075,big?.02:.014,5,14),wrap);t.rotation.set(Math.PI/2+(Math.random()-.5)*.7,0,(Math.random()-.5)*.6);r.attach(b,t,0,.06+i*(big?.12:.1),0)}}
+  const head=r.bone('head'),eye=new T.MeshBasicMaterial({color:cls==='pharaoh'?0x6fe8ff:0xffe066,toneMapped:false});
+  if(head){for(const x of [-.035,.035])r.attach(head,new T.Mesh(new T.SphereGeometry(.016,8,6),eye),x,.09,.1);
+    const gold=new T.MeshStandardMaterial({color:0xd4a640,metalness:.8,roughness:.3}),black=new T.MeshStandardMaterial({color:0x15161a,roughness:.6}),blue=new T.MeshStandardMaterial({color:0x1d3fa8,roughness:.5});
+    if(cls==='anubis'){for(const x of [-.06,.06]){const e=new T.Mesh(new T.ConeGeometry(.035,.2,4),black);e.rotation.z=x>0?-.15:.15;r.attach(head,e,x,.27,-.01)}
+      const sn=new T.Mesh(new T.ConeGeometry(.05,.16,6),black);sn.rotation.x=Math.PI/2;r.attach(head,sn,0,.07,.16);r.attach(head,new T.Mesh(new T.TorusGeometry(.13,.03,6,18),gold),0,-.05,0)}
+    else if(cls==='pharaoh'){const hd=new T.Mesh(new T.CylinderGeometry(.13,.2,.26,4,1,true),gold);hd.rotation.y=Math.PI/4;r.attach(head,hd,0,.08,-.03);
+      for(let i=0;i<3;i++){const s=new T.Mesh(new T.CylinderGeometry(.205-i*.0,.205,.02,4,1,true),blue);s.rotation.y=Math.PI/4;r.attach(head,s,0,.0+i*.06,-.03)}
+      const cb=new T.Mesh(new T.CylinderGeometry(.015,.008,.12,6),gold);r.attach(head,cb,0,-.07,.1)}
+    else{const hood=new T.Mesh(new T.SphereGeometry(.16,12,8,0,Math.PI*2,0,Math.PI*.62),new T.MeshStandardMaterial({color:0x3a2e20,roughness:1,transparent:true,opacity:.75}));r.attach(head,hood,0,.1,-.02)}}
+  const tagC=document.createElement('canvas');tagC.width=256;tagC.height=64;const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(tagC),depthTest:false,transparent:true}));tag.scale.set(1.1,.28,1);tag.position.y=2.3;g.add(tag);
+  g.scale.setScalar(1.12);const dummy=()=>new T.Object3D();
+  V.scene.add(g);const a={g,hb,ll:dummy(),rl:dummy(),la:dummy(),ra:dummy(),tag,tagC,mixer:r.mixer,act:r.act,cur:null,rig:r,look:avLook(p?p.name:id),tx:0,tz:0,tyaw:0,mv:0,ph:0,hp:-1,dead:false,fall:0,team:'red',model:true,cls};
+  playAct(a,'idle',0);AV[id]=a;return a;
+}
 /* ================= boot ================= */
 makeThumbs();setAuthMode('login');
 (async()=>{
@@ -3683,5 +3834,6 @@ makeThumbs();setAuthMode('login');
 })();
 }
 </script>
+  <div class="mumpick" id="mumPick" hidden><h2>Choose your mummy</h2><p>Your power, used with the button on the right (Q on a keyboard).</p><div class="mumcards" id="mumCards"></div><small id="mumPickT"></small></div>
 </body>
 </html>
