@@ -595,7 +595,7 @@ body.laying [data-lay] *{pointer-events:none}
 
 <div class="loading" id="prChoose" hidden><h2>Practice</h2>
   <div class="row" style="width:min(760px,94vw)"><button id="prTarget">Target practice<br><small style="font-weight:500">Shoot your friends or people around you</small></button><button id="prVirtual">Virtual arena<br><small style="font-weight:500">Walk a 3D map and fight zombies</small></button><button id="prZombie" class="play" style="font-size:18px">Zombie survival<br><small style="font-weight:500;font-family:Chakra Petch,sans-serif;font-size:12px">Waves of AR zombies around you</small></button></div>
-  <p class="pmap"><label for="prMap">Virtual arena map</label> <select id="prMap"><option value="yard">Container Yard</option><option value="roof">Rooftop</option><option value="desert">Desert Outpost</option><option value="neon">Neon Grid</option><option value="beach">Pirate Cove</option><option value="town">Desert Town</option></select></p>
+  <p class="pmap"><label for="prMap">Virtual arena map</label> <select id="prMap"><option value="yard">Container Yard</option><option value="roof">Rooftop</option><option value="desert">Desert Outpost</option><option value="neon">Neon Grid</option><option value="beach">Pirate Cove</option><option value="town">Desert Town</option><option value="bombsite">Dust Line (bomb map)</option></select></p>
   <p>Zombies come from every side. Turn around with your phone to find them.</p><p><a href="qr.html" target="_blank">Print QR pickups</a> for ammo, health and more around your house.</p>
   <button class="ghost" style="width:auto" id="prCancel">Cancel</button></div>
 <div class="loading" id="ctl" hidden><div class="ccard">
@@ -1362,7 +1362,7 @@ $('bRoomLeave').onclick=()=>{dropNet();show('sLobby')};
 $('bSwitch').onclick=()=>{const t=teamOf(myId);if(t)send({t:'team',team:t==='blue'?'red':'blue'})};
 $('bStart').onclick=hostStart;
 const roomSet=()=>send({t:'room',mode:$('modeSel').value,storm:$('stormT').checked,vr:$('vrT').checked,map:$('mapSel').value});
-$('modeSel').onchange=roomSet;$('mapSel').onchange=roomSet;$('stormT').onchange=roomSet;$('vrT').onchange=roomSet;
+$('modeSel').onchange=()=>{if($('modeSel').value==='bomb'&&$('mapSel').options.length)$('mapSel').value='bombsite';roomSet()};$('mapSel').onchange=roomSet;$('stormT').onchange=roomSet;$('vrT').onchange=roomSet;
 function renderRoom(){
   for(const t of ['blue','red']){
     const box=$('slots_'+t);box.textContent='';const list=players().filter(p=>p.team===t);
@@ -2314,7 +2314,8 @@ const MAPS={
   desert:{n:'Desert Outpost',d:'Sandbags, mud houses and palm trees under hot sun.'},
   neon:{n:'Neon Grid',d:'Night arena of glowing blocks and pillars.'},
   beach:{n:'Pirate Cove',d:'Sunny island beach with huts, a shipwreck, pine forest and the sea.'},
-  town:{n:'Desert Town',d:'Adobe houses with roof stairs, market stalls and a fountain plaza.'}
+  town:{n:'Desert Town',d:'Adobe houses with roof stairs, market stalls and a fountain plaza.'},
+  bombsite:{n:'Dust Line (bomb map)',d:'Big bomb map: red spawn, blue spawn, site A, site B, long A, mid and B tunnels.'}
 };
 function skyTex(top,bot){return canvasTex(64,(x,n)=>{const g=x.createLinearGradient(0,0,0,n);g.addColorStop(0,top);g.addColorStop(.55,bot);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,n,n)},null,1)}
 function buildArena(mapId){
@@ -2333,15 +2334,16 @@ function buildArena(mapId){
     roof:{sky:['#3b3f7a','#f3a46b'],fog:0xc98a6a,hemi:[0xffd2b0,0x3a3550,1.3],sun:[0xffb070,2.6],ground:std({map:noiseT('#4a4d55',.18,14,'rgba(255,255,255,.12)')}),wall:std({color:0x7a6f6a,map:noiseT('#8a7a70',.2,4)}),wallH:1.2},
     desert:{sky:['#5aa6e8','#f2e3c4'],fog:0xecd9b4,hemi:[0xfff6e0,0xb58a52,1.7],sun:[0xfff0cc,2.8],ground:std({map:noiseT('#d8bd8a',.3,16)}),wall:std({map:noiseT('#c79a62',.25,4),color:0xd1a46c}),wallH:3},
     beach:{sky:['#2f7fe0','#bfe3ff'],fog:0xcfe8ff,hemi:[0xffffff,0xd9c08a,1.8],sun:[0xfff4dc,2.6],ground:std({map:noiseT('#e8c587',.16,16)}),wall:std({color:0xd9c08a}),wallH:0},
+    bombsite:{sky:['#3f86d6','#dcebf2'],fog:0xe8e0d0,hemi:[0xffffff,0xb09a7a,1.6],sun:[0xfff6e8,2.5],ground:std({map:noiseT('#e0b67a',.16,16)}),wall:std({color:0xe8d6b8}),wallH:0},
     town:{sky:['#3f86d6','#dcebf2'],fog:0xe8e0d0,hemi:[0xffffff,0xb09a7a,1.6],sun:[0xfff6e8,2.5],ground:std({map:noiseT('#e0b67a',.16,16)}),wall:std({map:noiseT('#d9c3a0',.12,3),color:0xe8d6b8}),wallH:4},
     neon:{sky:['#03040c','#0c0f2a'],fog:0x070a1a,hemi:[0x5a6bff,0x100820,.7],sun:[0x9fb4ff,.8],ground:std({color:0x0b0d18,map:tx((x,n)=>{x.fillStyle='#0b0d18';x.fillRect(0,0,n,n);x.strokeStyle='#22e5ff';x.lineWidth=3;x.strokeRect(1,1,n-2,n-2)},12),emissive:0x22e5ff,emissiveIntensity:.25,emissiveMap:null}),wall:std({color:0x14162a,emissive:0xff2fa8,emissiveIntensity:.15}),wallH:4}
   }[mapId];
   if(mapId==='neon')TH.ground.emissiveMap=TH.ground.map;
   const sky=new T.Mesh(new T.SphereGeometry(150,24,12),new T.MeshBasicMaterial({map:skyTex(...TH.sky),side:T.BackSide,fog:false,depthWrite:false}));sc.add(sky);sc.background=new T.Color(TH.sky[1]);
-  sc.fog=new T.Fog(TH.fog,mapId==='neon'?18:mapId==='beach'||mapId==='town'?45:30,mapId==='neon'?60:mapId==='beach'?190:mapId==='town'?300:110);
+  sc.fog=new T.Fog(TH.fog,mapId==='neon'?18:mapId==='beach'||mapId==='town'||mapId==='bombsite'?45:30,mapId==='neon'?60:mapId==='beach'?190:mapId==='town'||mapId==='bombsite'?300:110);
   const hemi=new T.HemisphereLight(TH.hemi[0],TH.hemi[1],TH.hemi[2]);sc.add(hemi);const sun=new T.DirectionalLight(TH.sun[0],TH.sun[1]);sun.position.set(18,mapId==='roof'?10:30,8);sc.add(sun);
-  const HF=45;const g=new T.Mesh(new T.PlaneGeometry(HF*2+1,HF*2+1),TH.ground);TH.ground.map.repeat.multiplyScalar(1.5);g.rotation.x=-Math.PI/2;sc.add(g);
-  const solid=[],col=[],anim=[];let kit=[];
+  const HF=mapId==='bombsite'?54:45;const g=new T.Mesh(new T.PlaneGeometry(HF*2+1,HF*2+1),TH.ground);TH.ground.map.repeat.multiplyScalar(1.5);g.rotation.x=-Math.PI/2;sc.add(g);
+  const solid=[],col=[],anim=[];let kit=[],V_BS=null;
   const block=(w,h,d,mat,x,z,y=0,ry=0,noShadow)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);m.rotation.y=ry;sc.add(m);solid.push(m);
     const W2=(ry?d:w)/2,D2=(ry?w:d)/2;col.push([x-W2,x+W2,z-D2,z+D2,y,y+h]);
     if(y===0&&!noShadow){const s=new T.Mesh(new T.PlaneGeometry((ry?d:w)+.8,(ry?w:d)+.8),shadowM);s.rotation.x=-Math.PI/2;s.position.set(x,.012,z);sc.add(s)}return m};
@@ -2376,6 +2378,7 @@ function buildArena(mapId){
     const dune=std({color:0xd9bf8e});for(let i=0;i<14;i++){const a=i/14*6.283,d=HF+22+(i%3)*12;deco(new T.SphereGeometry(10+(i%4)*4,16,8,0,6.283,0,1.4),dune,Math.cos(a)*d,-5,Math.sin(a)*d)}
   }else if(mapId==='beach'){
   }else if(mapId==='town'){
+  }else if(mapId==='bombsite'){
   }else{
     const blk=std({color:0x11132a,roughness:.4,metalness:.5});
     const glow=(m,c)=>{const e=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineBasicMaterial({color:c,toneMapped:false}));e.position.copy(m.position);e.rotation.copy(m.rotation);sc.add(e)};
@@ -2419,7 +2422,7 @@ function buildArena(mapId){
       deco(new T.BoxGeometry(3.4,.1,3.4),neon?std({color:color,emissive:color,emissiveIntensity:.4}):std({color:mapId==='desert'||mapId==='town'?0xc2a070:mapId==='beach'?0xc9a66b:0x3c4248,roughness:.9}),x,5.7,z);for(const a of [-1.5,1.5])for(const b of [-1.5,1.5])deco(new T.BoxGeometry(.1,2.1,.1),tm,x+a,4.65,z+b);
     };
     const both=(x,z,f)=>{f(x,z,1);f(-x,-z,-1)};
-    if(mapId==='beach')both(22,14,(x,z,s)=>tower(x,z,-s,0));else both(26,0,(x,z,s)=>tower(x,z,-s,s>0?0xff2fa8:0x22e5ff));
+    if(mapId==='bombsite'){}else if(mapId==='beach')both(22,14,(x,z,s)=>tower(x,z,-s,0));else both(26,0,(x,z,s)=>tower(x,z,-s,s>0?0xff2fa8:0x22e5ff));
     if(mapId==='yard'){
       const cols=[0xc8102e,0xf2f2f2,0x1f4fa3,0x222326,0xf5b800,0x2e7d4f];let k=0;
       for(const [x,z] of [[20.5,9.5],[23.6,9.5],[26.7,9.5],[20.5,-12],[23.6,-12]])both(x,z,(a,b)=>car(a,b,true,cols[k++%cols.length]));
@@ -2607,6 +2610,51 @@ function buildArena(mapId){
        const dn=F({color:0xe0b57c});for(let i=0;i<12;i++){const a=i/12*6.283+.2,d=HF+22+(i%3)*10;deco(new T.SphereGeometry(10+(i%4)*4,14,8,0,6.283,0,1.4),dn,Math.cos(a)*d,-5,Math.sin(a)*d)}}
       kit=[(x,z,s,k)=>house(x,z,5+(k%2),5,3.2,['n','s','e','w'][k%4],k%3===0?[3,3,2.6,0,0]:null,[awnR,awnP,null][k%3]),(x,z,s,k)=>winWall(x,z,5,k%2===0),
         (x,z,s,k)=>stall(x,z,k%2?awnR:awnP,k%2===0),(x,z)=>{palmT(x,z);palmT(x+2.4,z+1.5)},(x,z)=>{block(1.1,1.1,1.1,woodL,x,z);block(1.1,1.1,1.1,woodL,x+1.15,z);block(1.1,1.1,1.1,woodL,x,z,1.1)}];
+    }else if(mapId==='bombsite'){
+      // ---- Dust Line: a bomb map. Red spawn at the bottom, blue in the middle top, site A left, site B right, three lanes (long A, mid, B tunnels) ----
+      const GRID=['########################','##.....##########.....##','##..A..#..C.C.C.#..B..##','##.o.x.#........#.x.o.##','##.....#..p..p..#.....##','##.x.......ww.......x.##','##..o.####....####.o..##','####.#####....#####.####','####.#####.xx.#####.####','##...#####....#####...##','##.#.#####....#####.#.##','##.#........o.......#.##','##.#.######..######.#.##','##.#.######..######.#.##','##.#..x.....w......x#.##','##.####.####..####.##.##','##.####.####..####.##.##','##......##......##....##','####.##.##......##.##.##','####.##....T.T.....##.##','####.......T.T.T......##','########...........#####','########################'],CS=4.5,R0=GRID.length,cx=c=>-HF+(c+.5)*CS,cz=r=>(R0*CS)/2-(r+.5)*CS;
+      const F=o=>std(Object.assign({flatShading:true},o));
+      const ad=[F({map:noiseT('#e6d6bc',.1,2),color:0xf2e6d2}),F({map:noiseT('#d8c0a0',.1,2),color:0xe6d2b4}),F({map:noiseT('#dcc7a2',.1,2),color:0xead8b8})];
+      const beamM=F({color:0x5a3a22}),winM=F({color:0x2a1d16}),woodL=F({color:0x9a6a3e,map:woodT}),woodD=F({color:0x6a4128,map:woodT}),trimM=F({color:0xb59c7c});
+      const stripe=(a,b)=>canvasTex(64,(x,n)=>{for(let i=0;i<n;i+=16){x.fillStyle=a;x.fillRect(i,0,8,n);x.fillStyle=b;x.fillRect(i+8,0,8,n)}},null,1);
+      const awn=[new T.MeshStandardMaterial({map:stripe('#c8362e','#f3ece0'),side:T.DoubleSide}),new T.MeshStandardMaterial({map:stripe('#2f6bb8','#eef2f5'),side:T.DoubleSide}),new T.MeshStandardMaterial({map:stripe('#7d5ab8','#efe6f5'),side:T.DoubleSide})];
+      const open=(r,c)=>r>=0&&r<R0&&c>=0&&c<24&&GRID[r][c]!=='#';
+      // merge wall cells into rectangles so there are few blocks
+      const used=GRID.map(r=>r.split('').map(()=>false));let bi=0;
+      for(let r=0;r<R0;r++)for(let c=0;c<24;c++){if(GRID[r][c]!=='#'||used[r][c])continue;
+        let w=1;while(c+w<24&&GRID[r][c+w]==='#'&&!used[r][c+w])w++;let h=1;outer:while(r+h<R0){for(let k=0;k<w;k++)if(GRID[r+h][c+k]!=='#'||used[r+h][c+k])break outer;h++}
+        for(let a=0;a<h;a++)for(let k=0;k<w;k++)used[r+a][c+k]=true;
+        const X=cx(c)+(w-1)*CS/2,Z=cz(r)-(h-1)*CS/2,WW=w*CS,DD=h*CS,edge=r===0||c===0||r+h>=R0||c+w>=24,H=edge?7:4.6+((r*7+c*13)%4)*.6,mat=ad[bi++%3];
+        block(WW,H,DD,mat,X,Z);
+        // beams under the roof line and windows on faces that look onto a street
+        for(const [fx,fz] of [[0,1],[0,-1],[1,0],[-1,0]]){const len=fx?DD:WW,n=Math.floor(len/1.3);
+          for(let i=0;i<n;i++){const t=-len/2+(i+.5)*len/n,px=X+(fx?fx*(WW/2+.2):t),pz=Z+(fz?fz*(DD/2+.2):t);
+            const gc=Math.floor((px+HF)/CS),gr=Math.floor(((R0*CS)/2-pz)/CS);if(!open(gr,gc))continue;
+            const v=deco(new T.CylinderGeometry(.08,.08,.55,6),beamM,px,H-.5,pz);v.rotation[fx?'z':'x']=Math.PI/2;
+            if(i%3===1){const wx=X+(fx?fx*(WW/2+.03):t),wz=Z+(fz?fz*(DD/2+.03):t);deco(new T.BoxGeometry(fx?.06:.8,.95,fx?.8:.06),winM,wx,2.4,wz);
+              for(const s of [-1,1])deco(new T.BoxGeometry(fx?.08:.36,1,fx?.36:.08),woodL,wx+(fx?fx*.03:s*.6),2.4,wz+(fz?fz*.03:s*.6))}
+            if(i%7===3){const dx=X+(fx?fx*(WW/2+.03):t),dz=Z+(fz?fz*(DD/2+.03):t);deco(new T.BoxGeometry(fx?.08:1.1,2,fx?1.1:.08),woodD,dx,1,dz);
+              const a=deco(new T.PlaneGeometry(1.8,1.4),awn[(i+r+c)%3],dx+fx*.75,2.45,dz+fz*.75);a.rotation.order='YXZ';a.rotation.set(-(Math.PI/2-.55),fx?fx*Math.PI/2:(fz>0?0:Math.PI),0)}}}
+        block(WW+.2,.3,DD+.2,trimM,X,Z,H,0,true);
+      }
+      const sitesBS={},sp={blue:[],red:[]};
+      const crate=(x,z,y=0)=>block(1.1,1.1,1.1,woodL,x,z,y);
+      for(let r=0;r<R0;r++)for(let c=0;c<24;c++){const ch=GRID[r][c],x=cx(c),z=cz(r);
+        if(ch==='A'||ch==='B'){sitesBS[ch]=[x,z];const big=new T.Mesh(new T.CircleGeometry(6.5,40),std({color:0xc9a878,roughness:1}));big.rotation.x=-Math.PI/2;big.position.set(x,.011,z);sc.add(big);
+          block(2.2,2.2,2.2,woodD,x-3,z+2.4);crate(x-1.6,z+2.6);block(2.2,1.1,1.1,woodL,x+3.2,z-2.2);crate(x+3.2,z-2.2,1.1);block(.5,1.2,3,ad[1],x+.5,z-4.4)}
+        else if(ch==='x'){crate(x-.6,z);crate(x+.55,z);crate(x,z,1.1)}
+        else if(ch==='o'){block(2.2,2.2,2.2,woodD,x,z);crate(x+1.7,z+.2)}
+        else if(ch==='w')block(3,1.2,.5,ad[0],x,z);
+        else if(ch==='p'){const tr=F({color:0x7a5a38});for(let i=0;i<6;i++)deco(new T.CylinderGeometry(.15,.19,.9,7),tr,x+i*.07,.45+i*.86,z);const lf=F({color:0x4f9a3c,side:T.DoubleSide});
+          for(let i=0;i<7;i++){const f=deco(new T.PlaneGeometry(2.6,.55),lf,x+.4,5.2,z);f.rotation.set(-.5,i*.9,0);f.position.x+=Math.sin(i*.9)*1.1;f.position.z+=Math.cos(i*.9)*1.1;f.userData.sway=1}block(.4,5,.4,tr,x+.2,z,0,0,true).visible=false}
+        else if(ch==='T')sp.red.push([x,z]);else if(ch==='C')sp.blue.push([x,z]);
+      }
+      // barrels and pots along street walls
+      {const rb=rnd(5),pot=F({color:0xb0623a}),bar=F({color:0x8a2b1e,metalness:.3});for(let i=0;i<60;i++){const r=1+Math.floor(rb()*(R0-2)),c=1+Math.floor(rb()*22);if(GRID[r][c]!=='.')continue;
+        const nb=[[0,1],[0,-1],[1,0],[-1,0]].find(([a,b])=>!open(r+a,c+b));if(!nb)continue;const x=cx(c)+nb[1]*1.6,z=cz(r)-nb[0]*1.6;
+        if(i%2){deco(new T.CylinderGeometry(.3,.36,.7,8),pot,x,.35,z)}else block(.7,1,.7,bar,x,z)}}
+      V_BS={sites:sitesBS,spawns:sp,pads:[['LT:AMMO',cx(4),cz(20)],['LT:HEAL',cx(12),cz(3)],['LT:ARMOR',cx(8),cz(11)],['LT:SHIELD',cx(16),cz(11)],['LT:AIRSTRIKE',cx(13),cz(17)]]};
+      {const dn=F({color:0xe0b57c});for(let i=0;i<14;i++){const a=i/14*6.283+.2,d=HF+24+(i%3)*10;deco(new T.SphereGeometry(12+(i%4)*4,14,8,0,6.283,0,1.4),dn,Math.cos(a)*d,-5,Math.sin(a)*d)}}
     }else{
       const cs=[0x22e5ff,0xff2fa8,0xffd23d,0x7d5bff];let k=0;
       for(const [x,z] of [[20.5,9.5],[24,9.5],[27.4,9.5],[21,-12],[24.5,-12]])both(x,z,(a,b)=>car(a,b,true,cs[k++%4],'hover'));
@@ -2618,7 +2666,7 @@ function buildArena(mapId){
         (x,z,s,k)=>{for(const [a,b] of [[0,0],[1.15,0],[0,1.15]]){const m=block(1.1,1.1,1.1,blk,x+a,z+b,0,0,true);edge(m,0x22e5ff)}}];
     }
     // ---- the big outer ring: filled from each map's own kit, mirrored so both teams get the same cover ----
-    both(22,-38,(x,z,s)=>tower(x,z,s,neon?0x22e5ff:0));
+    if(mapId!=='bombsite')both(22,-38,(x,z,s)=>tower(x,z,s,neon?0x22e5ff:0));
     {const r=rnd(mapId.length*97+11),free=(x,z,R)=>!col.some(c=>x+R>c[0]&&x-R<c[1]&&z+R>c[2]&&z-R<c[3]&&c[5]<40);
      for(let x=-HF+4;x<=HF-4;x+=6.4)for(let z=2;z<=HF-4;z+=6.4){
        if(Math.max(Math.abs(x),Math.abs(z))<31||!kit.length)continue;if(Math.abs(x)<15&&z>HF-10)continue;
@@ -2629,13 +2677,13 @@ function buildArena(mapId){
      }}
   }
   // team bases, pickup pads, flags
-  for(const [t,z,c] of [['blue',HF-3,0x2f6bff],['red',-HF+3,0xe8334a]]){const b=new T.Mesh(new T.CircleGeometry(2.6,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.35}));b.rotation.x=-Math.PI/2;b.position.set(0,.02,z);sc.add(b)}
-  const pads=[];for(const [code,x,z,c] of [['LT:AMMO',-22,5,0xffd23d],['LT:HEAL',22,-5,0xff4d5e],['LT:ARMOR',-1.6,6.2,0x8aa36a],['LT:SHIELD',1.6,-6.2,0x33a1ff],['LT:AIRSTRIKE',25,27,0xff9d3d]]){
+  if(!V_BS)for(const [t,z,c] of [['blue',HF-3,0x2f6bff],['red',-HF+3,0xe8334a]]){const b=new T.Mesh(new T.CircleGeometry(2.6,40),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.35}));b.rotation.x=-Math.PI/2;b.position.set(0,.02,z);sc.add(b)}
+  const pads=[];for(const [code,x,z,c] of V_BS?V_BS.pads.map((q,i)=>[...q,[0xffd23d,0xff4d5e,0x8aa36a,0x33a1ff,0xff9d3d][i]]):[['LT:AMMO',-22,5,0xffd23d],['LT:HEAL',22,-5,0xff4d5e],['LT:ARMOR',-1.6,6.2,0x8aa36a],['LT:SHIELD',1.6,-6.2,0x33a1ff],['LT:AIRSTRIKE',25,27,0xff9d3d]]){
     const grp=new T.Group();grp.position.set(x,0,z);const ring=new T.Mesh(new T.RingGeometry(.55,.75,32),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.8,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;grp.add(ring);
     const ico=new T.Mesh(new T.OctahedronGeometry(.28),new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.7}));ico.position.y=1.1;grp.add(ico);sc.add(grp);pads.push({code,x,z,grp,ico,ring})}
   const flags={};for(const [t,z,c] of [['blue',HF-1.4,0x2f6bff],['red',-HF+1.4,0xe8334a]]){const f=new T.Group();const pole=new T.Mesh(new T.CylinderGeometry(.04,.04,2.4,8),std({color:0xcccccc}));pole.position.y=1.2;f.add(pole);
     const cl=new T.Mesh(new T.PlaneGeometry(.9,.55,10,3),new T.MeshStandardMaterial({color:c,side:T.DoubleSide,emissive:c,emissiveIntensity:.3}));cl.userData.wave=1;cl.position.set(.45,2.1,0);f.add(cl);f.position.set(0,0,z);f.visible=false;sc.add(f);flags[t]={g:f,home:new T.Vector3(0,0,z)}}
-  const SZ=HF-2.6,spawns={blue:[[-10,SZ],[-5,SZ+.4],[0,SZ-1.2],[5,SZ+.4],[10,SZ]],red:[[-10,-SZ],[-5,-SZ-.4],[0,-SZ+1.2],[5,-SZ-.4],[10,-SZ]]};
+  const SZ=HF-2.6,spawns=V_BS?V_BS.spawns:{blue:[[-10,SZ],[-5,SZ+.4],[0,SZ-1.2],[5,SZ+.4],[10,SZ]],red:[[-10,-SZ],[-5,-SZ-.4],[0,-SZ+1.2],[5,-SZ-.4],[10,-SZ]]};
   // ---- life: drifting clouds, birds, waving flags, swaying palms, sea waves, blinking lights, dust ----
   {const sky=mapId!=='neon';
    if(sky){const cm=new T.MeshBasicMaterial({color:mapId==='roof'?0xffd2bd:0xffffff,fog:false}),cg=new T.SphereGeometry(1,10,8),rc=rnd(9),cl=[];
@@ -2671,7 +2719,7 @@ function buildArena(mapId){
    if(q){sun.intensity*=1.5;hemi.intensity*=.62;sc.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.35})}
    if(mapId!=='neon'){const st=canvasTex(128,(x,n)=>{const gr=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.18,'rgba(255,245,200,.9)');gr.addColorStop(.45,'rgba(255,220,150,.25)');gr.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=gr;x.fillRect(0,0,n,n)},null,1);
      const sp=new T.Sprite(new T.SpriteMaterial({map:st,fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));const d=sun.position.clone().normalize().multiplyScalar(135);sp.position.copy(d);sp.scale.setScalar(mapId==='roof'?40:28);sc.add(sp)}}
-  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone()};return V;
+  V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null};return V;
 }
 // Phones slow down with many separate objects, so join every still object that shares a material into one mesh.
 function mergeStatic(sc,solid){
@@ -3069,7 +3117,7 @@ function coopHostTick(){
   if(!roomStarted||HS.mode!=='coop'||!V){clearInterval(coopTimer);return}
   const now=Date.now(),dt=.1,alive=players().filter(p=>!p.dead&&p.pos),live=HZ.list.filter(z=>z.hp>0);
   if(HZ.left>0&&now>HZ.next&&live.length<14&&alive.length){
-    const sp=[...V.spawns.blue,...V.spawns.red,...[[-1,-1],[1,1],[-1,1],[1,-1]].map(([a,b])=>[a*(V.half-4),b*(V.half-4)]),[-17,0],[17,0],[0,17],[0,-17],[-30,0],[30,0]].filter(q=>alive.every(p=>Math.hypot(q[0]-p.pos[0],q[1]-p.pos[1])>8));
+    const sp=[...V.spawns.blue,...V.spawns.red,...[[-1,-1],[1,1],[-1,1],[1,-1]].map(([a,b])=>[a*(V.half-4),b*(V.half-4)]),[-17,0],[17,0],[0,17],[0,-17],[-30,0],[30,0]].filter(q=>!blocked(q[0],q[1])&&alive.every(p=>Math.hypot(q[0]-p.pos[0],q[1]-p.pos[1])>8));
     const q=sp[Math.floor(Math.random()*sp.length)]||[16,16];
     HZ.list.push({id:++HZ.id,x:q[0]+(Math.random()-.5),z:q[1]+(Math.random()-.5),ry:0,hp:60+HS.wave*15,sp:Math.min(2.4,.75+Math.random()*.4+HS.wave*.08),atk:0,dead:0});
     HZ.left--;HZ.next=now+Math.max(500,2200-HS.wave*150)/Math.max(1,Math.sqrt(players().length));
