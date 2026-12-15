@@ -1293,6 +1293,10 @@ async function ensureReady(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();audioInit()}catch(e){}
   if(SET.sway||SET.flick)motionPerm();
   try{await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.('landscape')}catch(e){}
+  if(!T)return false;return true;
+}
+// The camera is used only for AR camera matches and the face Scan. Everything else never opens it.
+async function ensureCam(){
   if(camOk&&det.kind)return true;
   const L=$('loading'),bar=$('progBar'),msg=$('loadMsg'),back=$('loadBack');L.hidden=false;back.hidden=true;
   const step=(p,m)=>{bar.style.width=p+'%';msg.textContent=m};
@@ -1438,7 +1442,8 @@ function clientRecv(m){
   if(m.ros)ROS=m.ros;if(m.hs)HS=m.hs;if(HS.score)score=HS.score;if(HS.goal!=null)goal=HS.goal;
   if(m.t==='lobby'){roomStarted=!!m.started;if(!S.on||S.ended)renderRoom()}
   else if(m.t==='reject'){$('lobbyErr').textContent=String(m.why||'Could not join.');dropNet();show('sLobby')}
-  else if(m.t==='start'){feed=[];if(S.on)leaveArena();S.t0=Date.now();startGame(false);if(HS.vr)startVirtual();applyRole();startVoice();if(HS.mode==='jugg'&&HS.jugg)setTimeout(()=>banner(HS.jugg===myId?'YOU ARE THE JUGGERNAUT':nameOf(HS.jugg)+' IS THE JUGGERNAUT'),600);if(HS.mode==='infect')setTimeout(()=>banner(teamOf(myId)==='red'?'YOU ARE THE ZOMBIE':'SURVIVE!'),600);if(HS.mode==='mummy')mumMatchStart();
+  else if(m.t==='start'){if(!HS.vr&&!(camOk&&det.kind)&&!m.camReady){ensureCam().then(ok=>{if(!ok){toast('Camera needed for AR mode');return}clientRecv(Object.assign({},m,{camReady:1}))});return}
+    feed=[];if(S.on)leaveArena();S.t0=Date.now();startGame(false);if(HS.vr)startVirtual();applyRole();startVoice();if(HS.mode==='jugg'&&HS.jugg)setTimeout(()=>banner(HS.jugg===myId?'YOU ARE THE JUGGERNAUT':nameOf(HS.jugg)+' IS THE JUGGERNAUT'),600);if(HS.mode==='infect')setTimeout(()=>banner(teamOf(myId)==='red'?'YOU ARE THE ZOMBIE':'SURVIVE!'),600);if(HS.mode==='mummy')mumMatchStart();
     if(HS.mode==='prop'){S.hideEnd=performance.now()+(HS.hideMs||30000);setTimeout(()=>{banner(teamOf(myId)==='blue'?'HIDE! YOU ARE A PROP':'SEEKER: WAIT…');speak(teamOf(myId)==='blue'?'Hide':'Seekers wait')},600)}
     if(HS.mode==='coop'){coopClear();S.cw=0;S.cleft=0;S.zkills=0;setTimeout(()=>banner('SQUAD UP: ZOMBIES INCOMING'),600)}}
   else if(m.t==='hit'){lastHitBy=m.from;lastHitSil=!!m.sil;S.lastHitHead=!!m.head;takeHit(Math.max(0,Math.min(600,+m.dmg||0)),!!m.head,m.from)}
@@ -1519,7 +1524,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.29';
+const GAME_VER='2026.12.30';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1602,8 +1607,7 @@ $('bScan').onclick=async()=>{
   catch(e){msg.textContent='Could not open the front camera.'}
 };
 async function closeScan(){
-  $('scanBox').hidden=true;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;
-  try{await openBestCamera();camOk=true}catch(e){}
+  $('scanBox').hidden=true;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null;$('scanVid').srcObject=null;
 }
 $('bScanCancel').onclick=closeScan;
 $('bScanGo').onclick=async()=>{
@@ -1785,7 +1789,6 @@ let tracks=[],phones=[],lastDet=0,firing=false,pops=[],booms=[],last=0,Z=1,nextC
 function startGame(practice){
   if(S.on)return;
   init3D();
-  setTimeout(()=>{if(S.on&&!S.vmode&&!camOk)openBestCamera().then(()=>{camOk=true;if(S.vmode)camPause();else startDetect()}).catch(()=>{})},50);
   Object.assign(S,{on:true,practice:!!practice,earnC:0,earnX:0,start:performance.now(),paid:0,gun:'pistol',stats:{shots:0,hits:0,heads:0,dmg:0,best:0},air:0,zmode:false,uavUntil:0,fbDone:0,lastDealt:performance.now(),t0:S.t0||Date.now()});
   $('bAir').hidden=true;$('uav').hidden=true;$('tauntMenu').hidden=true;qrInit();
   resetMatch();show('sArena');P.matches++;save();
@@ -2099,14 +2102,14 @@ function takeHit(d,head,from){
   hud();
 }
 function blind(){const b=$('blind');b.style.transition='none';b.style.opacity=1;beep(3000,.6,'square',2500);setTimeout(()=>{b.style.transition='opacity 2.6s ease-in';b.style.opacity=0},400)}
-function endMatch(big,msg,canRematch,mvp){
+function endMatch(big,msg,canRematch,mvp){camPause();
   stopSpectate();$('bSpec').hidden=true;
   S.ended=true;fillReport(mvp);firing=false;setPause(false);$('over').hidden=false;$('overBig').textContent=big;$('overMsg').textContent=msg;
   $('overEarn').textContent='+'+S.earnC.toLocaleString()+' coins   +'+S.earnX.toLocaleString()+' XP';
   $('bAgain').hidden=!canRematch||S.practice;$('bAgain').textContent='Back to room';$('bExit').textContent=S.practice?'Exit':'Leave room';$('bExit').hidden=false;save(true);hud();
 }
-function leaveArena(){stopVoice();stopSpectate();stopVirtual();S.on=false;S.zmode=false;if(wScene)ZOMB.forEach(z=>wScene.remove(z.g));ZOMB=[];S.ended=true;setPause(false);tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';$('over').hidden=true;save(true)}
-function leave(){stopVoice();stopSpectate();stopVirtual();S.on=false;S.zmode=false;if(wScene)ZOMB.forEach(z=>wScene.remove(z.g));ZOMB=[];S.ended=true;setPause(false);dropNet();tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';save(true);renderHome();show('sHome')}
+function leaveArena(){camPause();stopVoice();stopSpectate();stopVirtual();S.on=false;S.zmode=false;if(wScene)ZOMB.forEach(z=>wScene.remove(z.g));ZOMB=[];S.ended=true;setPause(false);tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';$('over').hidden=true;save(true)}
+function leave(){camPause();stopVoice();stopSpectate();stopVirtual();S.on=false;S.zmode=false;if(wScene)ZOMB.forEach(z=>wScene.remove(z.g));ZOMB=[];S.ended=true;setPause(false);dropNet();tracks=[];if(VM){scene.remove(VM.g);VM=null}if(crate){scene.remove(crate.g);crate=null}nades.forEach(n=>scene.remove(n.m));nades=[];shells.forEach(s=>{s.m.visible=false;s.t=9});smokes.forEach(s=>{s.s.visible=false;s.t=9});sparks=[];video.style.transform='';save(true);renderHome();show('sHome')}
 function setPause(on){
   S.paused=!!on;$('pause').hidden=!on;firing=false;
   if(on){$('pTag').textContent=S.practice?'Practice':'Match still live';for(const k of ['sound','music','flick','sway','sharp','gyroAim'])$('t_'+k).checked=!!SET[k]}
@@ -2209,7 +2212,7 @@ function watchFps(now){
 async function setQuality(sharp){
   SET.sharp=!!sharp;LS.set('lighttag-settings',JSON.stringify(SET));slowT=0;fpsE=60;
   if(R){R.setPixelRatio(Math.min(devicePixelRatio||1,Q().pr));R.setSize(innerWidth,innerHeight,false)}
-  if(S.vmode)return;try{await openBestCamera();camOk=true}catch(e){}
+  if(!S.on||S.vmode||!camOk)return;try{await openBestCamera();camOk=true}catch(e){}
 }
 let errT=0;
 function reportErr(e){
@@ -2481,8 +2484,8 @@ function zBlast(dmg,all){
   hud();
 }
 $('bPractice').onclick=()=>{$('prChoose').hidden=false};
-$('prTarget').onclick=async()=>{$('prChoose').hidden=true;if(await ensureReady())startGame(true)};
-$('prZombie').onclick=async()=>{$('prChoose').hidden=true;if(await ensureReady()){startGame(true);startZombies()}};
+$('prTarget').onclick=async()=>{$('prChoose').hidden=true;if(await ensureReady()&&await ensureCam())startGame(true)};
+$('prZombie').onclick=async()=>{$('prChoose').hidden=true;if(await ensureReady()&&await ensureCam()){startGame(true);startZombies()}};
 $('prVirtual').onclick=async()=>{$('prChoose').hidden=true;if(await ensureReady()){startGame(true);startVirtual()}};
 $('prCancel').onclick=()=>{$('prChoose').hidden=true};
 
