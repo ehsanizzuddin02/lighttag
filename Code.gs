@@ -6,7 +6,7 @@
 const PLAYERS = 'Players';
 const LOGINS = 'Logins';
 const P_COLS = ['uid','name','email','created','lastSeen','coins','xp','level','kills','wins','matches','minutesPlayed','weapons','grenades','lastDaily',
-  'ip','city','region','country','isp','device','os','browser','screen','language','timezone','passHash','salt','token','rankPoints','extra'];
+  'ip','city','region','country','isp','device','os','browser','screen','language','timezone','passHash','salt','token','rankPoints','extra','resetHash','resetExp','resetTries','resetSent'];
 const L_COLS = ['time','action','uid','name','email','ip','city','region','country','isp','device','os','browser','screen','language','timezone','userAgent'];
 const GUNS = ['pistol','smg','rifle','shotgun','sniper'];
 
@@ -18,7 +18,7 @@ function doPost(e) {
   try {
     setup_();
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const fn = { register: register_, login: login_, session: session_, save: save_, board: board_ }[b.action];
+    const fn = { register: register_, login: login_, session: session_, save: save_, board: board_, forgot: forgot_, reset: reset_, changepw: changepw_ }[b.action];
     if (!fn) throw new Error('BAD_ACTION');
     return out_(Object.assign({ ok: true }, fn(b)));
   } catch (err) {
@@ -82,6 +82,59 @@ function save_(b) {
   });
   return {};
 }
+
+/* ---------- forgot / change password ----------
+ * forgot: emails a 6-digit code (valid 15 minutes). The old password keeps working until the code is used,
+ * so nobody can lock a player out just by typing their email. Same answer whether or not the email exists.
+ * reset: code + new password -> new password, every other phone is logged out, and the player is logged in.
+ * changepw: logged-in player changes their own password (needs the current one).
+ */
+function forgot_(b) {
+  const email = String(b.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('BAD_INPUT');
+  const t = table_(PLAYERS), r = find_(t, 'email', email);
+  if (!r) return { sent: true };
+  const now = Date.now();
+  if (r.obj.resetSent && now - Number(r.obj.resetSent) < 60000) return { sent: true };
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + now);
+  let n = 0; for (let i = 0; i < 4; i++) n = n * 256 + ((digest[i] + 256) % 256);
+  const code = String(100000 + (n % 900000));
+  update_(t, r.row, { resetHash: hash_(r.obj.salt, 'reset:' + code), resetExp: now + 15 * 60000, resetTries: 0, resetSent: now });
+  MailApp.sendEmail({
+    to: email, name: 'Light Tag', subject: 'Your Light Tag reset code: ' + code,
+    htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222">' +
+      '<p>Hi ' + String(r.obj.name) + ',</p><p>Use this code in Light Tag to set a new password:</p>' +
+      '<p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:16px 0">' + code + '</p>' +
+      '<p>The code works for 15 minutes. If you didn\'t ask for this, ignore this email; your password stays the same.</p><p>Light Tag</p></div>'
+  });
+  log_('forgot password', r.obj, b.info);
+  return { sent: true };
+}
+function reset_(b) {
+  const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\D/g, ''), pass = String(b.pass || '');
+  if (pass.length < 6) throw new Error('WEAK_PASSWORD');
+  const t = table_(PLAYERS), r = find_(t, 'email', email);
+  if (!r || !r.obj.resetHash) throw new Error('BAD_CODE');
+  if (Date.now() > Number(r.obj.resetExp) || Number(r.obj.resetTries) >= 5) { update_(t, r.row, { resetHash: '' }); throw new Error('CODE_EXPIRED'); }
+  if (hash_(r.obj.salt, 'reset:' + code) !== r.obj.resetHash) { update_(t, r.row, { resetTries: Number(r.obj.resetTries || 0) + 1 }); throw new Error('BAD_CODE'); }
+  const salt = Utilities.getUuid(), token = newToken_();
+  update_(t, r.row, Object.assign({ salt: salt, passHash: hash_(salt, pass), token: token, resetHash: '', resetExp: '', resetTries: 0, lastSeen: new Date() }, infoCols_(b.info)));
+  log_('reset password', r.obj, b.info);
+  return { token: token, profile: profile_(r.obj) };
+}
+function changepw_(b) {
+  const t = table_(PLAYERS), r = b.token && find_(t, 'token', String(b.token));
+  if (!r) throw new Error('BAD_TOKEN');
+  if (hash_(r.obj.salt, String(b.old || '')) !== r.obj.passHash) throw new Error('BAD_OLD');
+  const pass = String(b.pass || ''); if (pass.length < 6) throw new Error('WEAK_PASSWORD');
+  const salt = Utilities.getUuid(), token = newToken_();
+  update_(t, r.row, { salt: salt, passHash: hash_(salt, pass), token: token });
+  log_('change password', r.obj, b.info);
+  return { token: token };
+}
+
+/* Run this once from the editor (pick it in the function menu, press Run) so Google lets the script send emails. */
+function authorizeEmail() { MailApp.getRemainingDailyQuota(); Logger.log('Email allowed. Emails left today: ' + MailApp.getRemainingDailyQuota()); }
 
 function board_() {
   const t = table_(PLAYERS);

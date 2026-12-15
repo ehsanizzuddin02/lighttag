@@ -306,7 +306,10 @@ button.tile{font-size:12.5px}
 #bFire2{left:calc(max(18px,env(safe-area-inset-left)) + 50px);top:27vh;width:72px;height:72px;background:rgba(255,255,255,.08)}
 #bFire2.held{background:rgba(255,255,255,.3)}
 #ctl{z-index:30}
-#friends{z-index:31}#frPop{z-index:45}
+#friends{z-index:31}#frPop{z-index:45}#fpw{z-index:46}
+.fpcard input,.cpw input{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d1226;color:#fff;margin:6px 0}
+.fpcard #fpStep1,.fpcard #fpStep2{display:flex;flex-direction:column;gap:4px}.fpcard [hidden]{display:none!important}
+.cpw button{font-size:14px}
 .frhead{display:flex;justify-content:space-between;align-items:center}.frhead button{width:auto;padding:8px 16px;font-size:14px}
 .frcode{font-family:"Russo One",sans-serif;letter-spacing:.12em;color:var(--me);font-size:15px}
 .frerr{color:#ff8a95;font-size:13px;margin:0;min-height:1em}
@@ -417,7 +420,7 @@ body.laying [data-lay] *{pointer-events:none}
       <p class="what" id="aWhatRow"><button class="link" type="button" id="aWhat">What's stored?</button><span id="aWhatTxt" hidden> Your email, player name, game stats, device type, IP address and approximate location (city and country).</span></p>
       <button id="aSubmit" type="submit">Log in</button>
     </form>
-    <p id="aForgot">Forgot your password? Ask the game admin to reset it.</p>
+    <p id="aForgot"><button class="link" type="button" id="aForgotBtn">Forgot your password?</button></p>
     <p class="err" id="aErr"></p>
   </div>
 </section>
@@ -604,9 +607,22 @@ body.laying [data-lay] *{pointer-events:none}
   <div class="cgrid" id="ctlToggles"></div>
   <h3 class="csec">Graphics &amp; performance</h3>
   <div class="cgrid" id="ctlGfx"></div><p class="csub" id="gfxNow"></p>
+  <h3 class="csec">Account</h3>
+  <div class="cgrid cpw"><input id="cpOld" type="password" placeholder="Current password" autocomplete="current-password" aria-label="Current password"><input id="cpNew" type="password" placeholder="New password (6+)" autocomplete="new-password" aria-label="New password"><button id="cpGo">Change password</button></div>
+  <p class="csub" id="cpMsg"></p>
   <div class="row cact"><button id="bLayout">Edit button layout</button><button id="bCtlReset" class="ghost">Reset controls</button><button id="bCtlDone">Done</button></div>
 </div></div>
 <div class="laybar" id="layBar" hidden><b id="laySel"></b><label>Size <input type="range" id="laySize" min=".6" max="1.8" step=".05" value="1"></label><label>Opacity <input type="range" id="layOp" min=".2" max="1" step=".05" value="1"></label><button id="layOne" class="ghost">Default spot</button><button id="layReset" class="ghost">Reset all</button><button id="layMove" class="ghost" aria-label="Move this bar">⇅</button><button id="layDone">Save</button></div>
+<div class="loading" id="fpw" hidden><div class="ccard fpcard">
+  <div class="frhead"><h2>Reset password</h2><button class="ghost" id="fpClose">Close</button></div>
+  <div id="fpStep1"><p class="csub">Enter your account email. We'll send you a 6-digit code.</p>
+    <input id="fpEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email"><button id="fpSend">Send code</button></div>
+  <div id="fpStep2" hidden><p class="csub" id="fpSent"></p>
+    <input id="fpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Code">
+    <input id="fpPass" type="password" placeholder="New password (6+ characters)" autocomplete="new-password" aria-label="New password">
+    <button id="fpReset">Set new password and log in</button><button class="link" type="button" id="fpResend">Send a new code</button></div>
+  <p class="frerr" id="fpErr"></p>
+</div></div>
 <div class="loading" id="friends" hidden><div class="ccard frcard">
   <div class="frhead"><h2>Friends</h2><button class="ghost" id="frClose">Close</button></div>
   <p class="csub">Your friend code: <b id="frMine" class="frcode"></b> <button class="link" id="frCopy">Copy</button> Share it so friends can add you.</p>
@@ -706,7 +722,7 @@ function dailyCheck(){
 function authErr(e){
   const c=String(e&&e.message||e);
   return ({EMAIL_TAKEN:'That email already has an account. Log in instead.',BAD_LOGIN:'Wrong email or password.',WEAK_PASSWORD:'Password needs at least 6 characters.',
-    BAD_INPUT:'Check your name and email.',BAD_TOKEN:'Please log in again.'})[c]||(/fetch|network|Failed/i.test(c)?'Can\'t reach the game server. Check your internet.':'Something went wrong ('+c+')');
+    BAD_INPUT:'Check your name and email.',BAD_TOKEN:'Please log in again.',BAD_CODE:'That code is wrong. Check the email and try again.',CODE_EXPIRED:'That code expired or had too many tries. Send a new code.',BAD_OLD:'Your current password is wrong.'})[c]||(/fetch|network|Failed/i.test(c)?'Can\'t reach the game server. Check your internet.':'Something went wrong ('+c+')');
 }
 function setAuthMode(m){
   authMode=m;$('tLogin').classList.toggle('sel',m==='login');$('tReg').classList.toggle('sel',m==='reg');
@@ -715,6 +731,23 @@ function setAuthMode(m){
   if(!ONLINE){$('authTabs').hidden=true;$('aEmail').hidden=$('aPass').hidden=$('aForgot').hidden=true;$('aName').hidden=false;$('aConsentRow').hidden=$('aWhatRow').hidden=true;$('aSubmit').textContent='Start playing';$('offlineNote').hidden=false}
 }
 $('aWhat').onclick=()=>{$('aWhatTxt').hidden=!$('aWhatTxt').hidden};
+/* forgot password: email a code, then code + new password */
+{const step=n=>{$('fpStep1').hidden=n!==1;$('fpStep2').hidden=n!==2;$('fpErr').textContent=''};
+ $('aForgotBtn').onclick=()=>{$('fpEmail').value=$('aEmail').value.trim();$('fpCode').value='';$('fpPass').value='';step(1);$('fpw').hidden=false};
+ $('fpClose').onclick=()=>{$('fpw').hidden=true};
+ const send=async()=>{const em=$('fpEmail').value.trim(),b=$('fpSend');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('fpErr').textContent='Enter the email you registered with.';return}
+   b.disabled=true;$('fpResend').disabled=true;try{await api('forgot',{email:em});$('fpSent').textContent='If '+em+' has a Light Tag account, a code is on its way. Check your inbox and spam folder. It works for 15 minutes.';step(2)}
+   catch(x){$('fpErr').textContent=authErr(x)}b.disabled=false;setTimeout(()=>{$('fpResend').disabled=false},30000)};
+ $('fpSend').onclick=send;$('fpResend').onclick=send;$('fpEmail').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+ $('fpReset').onclick=async()=>{const b=$('fpReset'),code=$('fpCode').value.replace(/\D/g,''),pass=$('fpPass').value;
+   if(code.length!==6){$('fpErr').textContent='Enter the 6-digit code from the email.';return}if(pass.length<6){$('fpErr').textContent='Password needs at least 6 characters.';return}
+   b.disabled=true;try{const info=await gather(),r=await api('reset',{email:$('fpEmail').value.trim(),code,pass,info});$('fpw').hidden=true;signedIn(r.token,r.profile);toast('Password changed. You are logged in.')}
+   catch(x){$('fpErr').textContent=authErr(x)}b.disabled=false}}
+/* change password while logged in (Settings) */
+$('cpGo').onclick=async()=>{const o=$('cpOld').value,n=$('cpNew').value,m=$('cpMsg');m.textContent='';
+  if(!ONLINE||!token){m.textContent='Only for online accounts.';return}if(n.length<6){m.textContent='New password needs at least 6 characters.';return}
+  $('cpGo').disabled=true;try{const r=await api('changepw',{token,old:o,pass:n});token=r.token;LS.set('lighttag-token',r.token);$('cpOld').value=$('cpNew').value='';m.textContent='Password changed. Other phones were logged out.'}
+  catch(x){m.textContent=authErr(x)}$('cpGo').disabled=false};
 $('tLogin').onclick=()=>setAuthMode('login');$('tReg').onclick=()=>setAuthMode('reg');
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();const err=$('aErr'),btn=$('aSubmit');err.textContent='';
