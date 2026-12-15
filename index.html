@@ -318,6 +318,12 @@ button.tile{font-size:12.5px}
 .addf{width:26px;height:26px;padding:0;margin-left:auto;font-size:18px;line-height:1;clip-path:none;border-radius:50%;flex:none}
 #bProp{right:calc(max(18px,env(safe-area-inset-right)) + 40px);top:54vh;width:86px;height:86px;background:rgba(255,255,255,.08)}
 #bProp small{font-size:10px;letter-spacing:.08em}
+#bBomb{left:calc(50% - 42px);top:70vh;width:84px;height:84px;background:rgba(255,122,26,.35);border-color:#ff9d3d}
+#bBomb small{font-size:11px;font-weight:800;letter-spacing:.08em}
+.bombbar{position:fixed;left:50%;top:62vh;transform:translateX(-50%);width:min(360px,60vw);text-align:center;z-index:4;pointer-events:none}
+.bombtrack{height:10px;border-radius:5px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.5);overflow:hidden}
+.bombtrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9d3d,#ffd23d)}
+.bombbar b{display:block;margin-top:6px;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 .phwait{position:fixed;inset:0;z-index:4;background:#05070d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;pointer-events:none}
 .phwait b{font-family:"Russo One",sans-serif;font-size:22px;letter-spacing:.06em}.phwait span{font-family:"Russo One",sans-serif;font-size:64px;color:#ff5a6e}.phwait small{opacity:.7}
 .ccard{background:rgba(12,16,32,.97);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 20px;width:min(760px,94vw);max-height:92vh;overflow:auto;text-align:left;display:flex;flex-direction:column;gap:12px}
@@ -554,6 +560,8 @@ body.laying [data-lay] *{pointer-events:none}
   <button class="rbtn" id="bReload" aria-label="Reload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
   <button class="rbtn" id="bProp" aria-label="Change prop" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><small>PROP</small></button>
   <div class="phwait" id="phWait" hidden><b>PROPS ARE HIDING</b><span id="phWaitN">30</span><small>Seekers are released when the timer ends</small></div>
+  <button class="rbtn" id="bBomb" aria-label="Plant or defuse" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 9V6M12 9V5M16 9V6M9 14h6"/></svg><small id="bBombT">PLANT</small></button>
+  <div class="bombbar" id="bombBar" hidden><div class="bombtrack"><i id="bombFill"></i></div><b id="bombLbl">Planting…</b></div>
   <button class="rbtn" id="bJump" aria-label="Jump" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6M5 21h14"/></svg></button>
   <button class="rbtn" id="bCrouch" aria-label="Crouch" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l6 6 6-6M5 19h14"/></svg></button>
   <button class="rbtn" id="bFire2" aria-label="Fire (left)" hidden><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="17" cy="17" r="9"/><path d="M17 2v8M17 24v8M2 17h8M24 17h8"/></svg></button>
@@ -1155,6 +1163,7 @@ const MODES={
   infect:{n:'Infection',d:'One zombie with a knife. Anyone they kill turns. Humans must survive 3 minutes.',team:1},
   ctf:{n:'Capture the Flag',d:'Scan the enemy flag QR code, bring it to your own flag QR. First to 3.',team:1},
   prop:{n:'Prop Hunt',d:'Virtual arena. Hiders turn into objects and get 30 s to hide. Seekers hunt them; shooting the wrong object costs HP. Found props join the seekers. Props win if one survives 3 minutes.',team:1,vr:1},
+  bomb:{n:'Bomb Defusal',d:'Virtual arena. Red attacks: carry the bomb to site A or B and plant it. Blue defends: stop them or defuse it. One life per round. First to 4 rounds.',team:1,vr:1},
   coop:{n:'Co-op Zombies',d:'Virtual arena. Everyone teams up against zombie waves. If you go down, you come back next wave. How far can your squad get?',team:0,vr:1}
 };
 const LADDER=['pistol','smg','rifle','shotgun','sniper','knife'];
@@ -1172,7 +1181,7 @@ function forcedGun(){
   return null;
 }
 function canStart(){
-  const n=players().length;if(HS.mode==='coop')return n>=1;if(HS.mode==='prop')return n>=2;if(n<2&&HS.mode!=='tdm'&&HS.mode!=='lts'&&HS.mode!=='ctf')return false;
+  const n=players().length;if(HS.mode==='coop')return n>=1;if(HS.mode==='bomb')return count('blue')>=1&&count('red')>=1;if(HS.mode==='prop')return n>=2;if(n<2&&HS.mode!=='tdm'&&HS.mode!=='lts'&&HS.mode!=='ctf')return false;
   if(teamMode()&&HS.mode!=='infect')return count('blue')>=1&&count('red')>=1;
   return n>=2;
 }
@@ -1194,7 +1203,7 @@ function hostRecv(m,from){
   else if(m.t==='flash'&&roomStarted){const v=ROS[m.to];if(v&&isFoe(from,m.to))toOne(m.to,{t:'flash',from})}
   else if(m.t==='hp'){me.hp=Math.max(0,Math.min(600,+m.hp||0));toAll({t:'hp',id:from,hp:me.hp})}
   else if(m.t==='dead'&&roomStarted&&!me.dead)hostKill(from,m.by,!!m.sil,!!m.head);
-  else if(m.t==='alive'&&roomStarted){if(HS.mode==='lts')return;me.dead=false;me.hp=hpMax(from);toAll({t:'hp',id:from,hp:me.hp,alive:1})}
+  else if(m.t==='alive'&&roomStarted){if(HS.mode==='lts'||HS.mode==='bomb')return;me.dead=false;me.hp=hpMax(from);toAll({t:'hp',id:from,hp:me.hp,alive:1})}
   else if(m.t==='say'){toAll({t:'say',id:from,i:Math.max(0,Math.min(TAUNTS.length-1,m.i|0))})}
   else if(typeof hostExtra==='function')hostExtra(m,from,me);
 }
@@ -1210,6 +1219,7 @@ function hostKill(vid,by,sil,head){
   else if(M==='gun'&&K){HS.lvl[k]=(HS.lvl[k]||0)+1;if(HS.lvl[k]>=LADDER.length)win=k}
   else if(M==='infect'||M==='prop'){if(v.team==='blue'&&(!K||K.team==='red'))v.team='red';if(!players().some(p=>p.team==='blue'))win='red'}
   else if(M==='ctf'){for(const t of ['blue','red'])if(HS.flags[t]===vid){HS.flags[t]=null;toAll({t:'flagmsg',txt:v.name+' dropped the '+(t==='blue'?'Blue':'Red')+' flag. It went home.'})}}
+  else if(M==='bomb')bombOnKill(v,vid);
   else if(M==='lts'){
     for(const t of ['blue','red'])if(!players().some(p=>p.team===t&&!p.dead)){const o=t==='blue'?'red':'blue';HS.rounds[o]++;if(HS.rounds[o]>=HS.goal)win=o;else setTimeout(nextRound,3500);break}
   }
@@ -1217,7 +1227,7 @@ function hostKill(vid,by,sil,head){
   toAll({t:'kill',k,v:vid,sil,head,ros:ROS,hs:HS});
   if(win)endRoom(win);
 }
-function nextRound(){if(!roomStarted)return;HS.round++;for(const p of players())Object.assign(p,{dead:false,hp:hpMax(p.id)});toAll({t:'round',ros:ROS,hs:HS})}
+function nextRound(){if(!roomStarted)return;HS.round++;for(const p of players())Object.assign(p,{dead:false,hp:hpMax(p.id)});if(HS.mode==='bomb')bombRoundReset();toAll({t:'round',ros:ROS,hs:HS})}
 function endRoom(win){
   roomStarted=false;clearInterval(hostTimer);
   let mvp=null,best=-1e9;for(const p of players()){const v=p.kills*3-p.deaths+(HS.pts&&HS.pts[p.id]||0)*2+(HS.lvl&&HS.lvl[p.id]||0)*2;if(v>best){best=v;mvp=p.id}}
@@ -1226,12 +1236,14 @@ function endRoom(win){
 function hostStart(){
   if(!isHost||!canStart())return;const ps=players(),n=ps.length,M=HS.mode,big=Math.max(count('blue'),count('red'));
   HS=Object.assign({},HS,{score:{blue:0,red:0},pts:{},lvl:{},rounds:{blue:0,red:0},round:1,flags:{blue:null,red:null},caps:{blue:0,red:0},picks:{},jugg:null,startedAt:Date.now()});
-  HS.goal={tdm:5*big,ffa:10,lts:3,jugg:10,gun:LADDER.length,infect:0,ctf:3,prop:0,coop:0}[M];HS.limit={ffa:300e3,jugg:360e3,infect:180e3,ctf:480e3,prop:210e3}[M]||0;HS.vr=HS.vr||!!(MODES[M]||{}).vr;
+  HS.goal={bomb:4,tdm:5*big,ffa:10,lts:3,jugg:10,gun:LADDER.length,infect:0,ctf:3,prop:0,coop:0}[M];HS.limit={ffa:300e3,jugg:360e3,infect:180e3,ctf:480e3,prop:210e3}[M]||0;HS.vr=HS.vr||!!(MODES[M]||{}).vr;
   if(M==='infect'){ps.forEach(p=>p.team='blue');ps[Math.floor(Math.random()*n)].team='red'}
   if(M==='prop'){const sh=ps.slice().sort(()=>Math.random()-.5),k=Math.max(1,Math.round(n/3));sh.forEach((p,i)=>p.team=i<k?'red':'blue');HS.hideMs=30000;HS.hideTill=Date.now()+30000}
   if(M==='jugg')HS.jugg=ps[Math.floor(Math.random()*n)].id;
   for(const p of ps)Object.assign(p,{kills:0,deaths:0,dead:false,hp:hpMax(p.id)});
+  if(M==='bomb')bombRoundReset();
   roomStarted=true;toAll({t:'start',ros:ROS,hs:HS});if(M==='coop')coopHostStart();
+  if(M==='bomb'){clearInterval(bombTimer);bombTimer=setInterval(bombHostTick,250)}
   clearInterval(hostTimer);if(HS.limit)hostTimer=setInterval(hostTick,1000);
 }
 function hostTick(){
@@ -1326,7 +1338,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.19';
+const GAME_VER='2026.12.20';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1555,6 +1567,7 @@ function renderScore(){
   if(S.practice){t.textContent=S.zmode?'Wave '+(S.zwave||1)+'  ·  '+(S.zkills||0)+' zombies':'Practice';return}
   const M=HS.mode,sp=(c,v)=>{const e=document.createElement('span');e.className=c;e.textContent=v;return e},pts=HS.pts||{};
   if(M==='lts')t.append('R'+(HS.round||1)+'  ',sp('sb',HS.rounds.blue),' – ',sp('sr',HS.rounds.red));
+  else if(M==='bomb')bombScore(t,sp);
   else if(M==='ctf')t.append(sp('sb',HS.caps.blue),'  flags  ',sp('sr',HS.caps.red));
   else if(M==='infect'){const h=players().filter(p=>p.team==='blue').length,z=players().length-h;t.append(sp('sb',h+' human'+(h===1?'':'s')),'  ·  ',sp('sr',z+' zombie'+(z===1?'':'s')))}
   else if(M==='prop'){const h=players().filter(p=>p.team==='blue').length,w=Math.ceil(((S.hideEnd||0)-performance.now())/1000);t.append(sp('sb',h+' prop'+(h===1?'':'s')+' left'),w>0?'  ·  hiding '+w+'s':'')}
@@ -1827,7 +1840,7 @@ function takeHit(d,head){
     S.dead=true;S.deaths++;S.streak=0;S.ads=false;S.armor=0;firing=false;{const dm={t:'dead',by:lastHitBy,sil:lastHitSil,head:!!S.lastHitHead};setTimeout(()=>send(dm),0)}hud();
     $('over').hidden=false;$('overBig').textContent='ELIMINATED';$('overEarn').textContent='';$('report').textContent='';$('mvpLine').hidden=true;$('bAgain').hidden=$('bExit').hidden=true;$('bSpec').hidden=!canSpectate();
     const by=lastHitBy&&!lastHitSil?'Eliminated by '+nameOf(lastHitBy)+'.  ':'';
-    if(!S.practice&&HS.mode==='lts'){$('overMsg').textContent=by+'You are out until the next round.';return}
+    if(!S.practice&&(HS.mode==='lts'||HS.mode==='bomb')){$('overMsg').textContent=by+'You are out until the next round.';return}
     if(!S.practice&&HS.mode==='coop'){$('overMsg').textContent='You\'re down. Your squad brings you back next wave.';return}
     if(!S.practice&&(HS.mode==='infect'||HS.mode==='prop')&&teamOf(myId)==='blue')setTimeout(()=>toast(HS.mode==='prop'?'Found! Now you hunt the other props':'You have been infected!'),600);
     let left=RESPAWN/1000;
@@ -2126,7 +2139,7 @@ function applyPick(code){
   banner(QR_ITEMS[code].toUpperCase()+' COLLECTED');hud();
 }
 function hostExtra(m,from,me){
-  if(hostExtra3(m,from,me)||hostParty(m,from,me)||hostChat(m,from,me))return;
+  if(hostExtra3(m,from,me)||hostParty(m,from,me)||hostChat(m,from,me)||bombHostMsg(m,from,me))return;
   if(m.t!=='pick'||!roomStarted||me.dead)return;const code=String(m.code||'');if(!QR_ITEMS[code])return;const now=Date.now();
   if(code.startsWith('LT:FLAG:')){
     if(HS.mode!=='ctf')return toOne(from,{t:'flagmsg',txt:'Flags only work in Capture the Flag'});
@@ -2277,7 +2290,7 @@ function hostExtra3(m,from,me){
   return false;
 }
 function clientExtra3(m){
-  if(clientParty(m)||clientChat(m))return;
+  if(clientParty(m)||clientChat(m)||bombClient(m))return;
   if(m.t==='poses'){for(const id in m.ps)if(id!==myId&&ROS[id])ROS[id].pos=m.ps[id];return}
   if(m.t==='head')TEAMH[m.id]={h:+m.h||0,t:performance.now()};
   else if(m.t==='cam')playKillcam(m.from,m.frames);
@@ -2690,7 +2703,7 @@ function startVirtual(){loadModel();
   banner((MAPS[V.mapId]||MAPS.yard).n.toUpperCase());
   if(S.practice){wScene=V.scene;wCam=V.cam;S.zmode=true;S.zwave=0;S.zkills=0;ZOMB.forEach(z=>V.scene.remove(z.g));ZOMB=[];nextWave()}
 }
-function stopVirtual(){coopClear();if(V&&V.myProp){V.scene.remove(V.myProp);V.myProp=null;V.myPropI=-1}$('phWait').hidden=true;$('bProp').hidden=true;S.vmode=false;$('joy').hidden=true;$('mini').hidden=true;$('bJump').hidden=$('bCrouch').hidden=true;$('bFire2').hidden=true;if(V)for(const id in AV){V.scene.remove(AV[id].g);delete AV[id]}if(wScene===(V&&V.scene)){wScene=null;wCam=null}}
+function stopVirtual(){coopClear();bombClear();if(V&&V.myProp){V.scene.remove(V.myProp);V.myProp=null;V.myPropI=-1}$('phWait').hidden=true;$('bProp').hidden=true;S.vmode=false;$('joy').hidden=true;$('mini').hidden=true;$('bJump').hidden=$('bCrouch').hidden=true;$('bFire2').hidden=true;if(V)for(const id in AV){V.scene.remove(AV[id].g);delete AV[id]}if(wScene===(V&&V.scene)){wScene=null;wCam=null}}
 // ---- controls ----
 {const z=$('joy');
  z.addEventListener('pointerdown',e=>{if(!S.vmode)return;e.preventDefault();try{z.setPointerCapture(e.pointerId)}catch(x){}
@@ -2865,7 +2878,8 @@ function vFrame(now,dt,W,H){
   else{cam.position.set(PL.x,PL.y+EYE-.55*PL.cr+(PL.moving&&PL.ground?Math.sin(PL.bob)*.035:0)-(S.dead?1.2:0),PL.z);cam.rotation.set(PL.pitch,PL.yaw,0)}
   if(VM)VM.g.visible=VM.g.visible&&!spec;
   if(!spec)myPropView(cam);coopAnim(dt);
-  if(V.anim){const t=now/1000;for(const f of V.anim){try{f(t,dt)}catch(e){}}}
+  if(V.anim){const t=now/1000;for(const f of V.anim.slice()){try{f(t,dt)}catch(e){}}}
+  try{bombFrame(now,dt)}catch(e){reportErr(e)}
   if(V.sun&&V.sun.castShadow){const o=V.sunOff;V.sun.position.set(PL.x+o.x,o.y,PL.z+o.z);V.sun.target.position.set(PL.x,0,PL.z);V.sun.target.updateMatrixWorld()}
   {const w=$('phWait'),left=seekWait()?Math.ceil((S.hideEnd-performance.now())/1000):0;w.hidden=!left;if(left)$('phWaitN').textContent=left}
   updateAvatars(dt);
@@ -2953,8 +2967,8 @@ $('bCtlReset').onclick=()=>{for(const k in CTL_DEF)SET[k]=CTL_DEF[k];saveSet();b
 $('bControls').onclick=()=>openCtl('pause');$('bHomeCtl').onclick=()=>openCtl('home');
 
 /* ---- layout editor ---- */
-const LAY_IDS=['bVch','bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','mini'];
-const LAY_NAME={bVch:'Voice channel',bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
+const LAY_IDS=['bBomb','bVch','bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','mini'];
+const LAY_NAME={bBomb:'Plant / defuse',bVch:'Voice channel',bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
 let LAY={};try{LAY=JSON.parse(LS.get('lighttag-layout')||'{}')||{}}catch(e){LAY={}}
 for(const id of LAY_IDS){const el=$(id);if(el)el.dataset.lay=id}
 function applyLayout(){
@@ -3326,6 +3340,126 @@ function clientChat(m){
   if(m.t==='vt'){if(m.id===myId)return true;if(m.on)TALK[m.id]=m.ch==='team'?'team':'all';else delete TALK[m.id];showTalkers();return true}
   return false;
 }
+
+/* ================= Bomb Defusal: red plants at A or B, blue defends and defuses ================= */
+const BOMB={PLANT:3000,DEFUSE:6000,FUSE:40000,ROUND:105000,SITE_R:3.4,DEF_R:1.6};
+function findSpot(x,z){
+  if(!V)return [x,z];const ok=(a,b)=>!blocked(a,b,0)&&[0,1,2,3,4,5,6,7].every(i=>!blocked(a+Math.cos(i*.785)*1.6,b+Math.sin(i*.785)*1.6,0));
+  for(let r=0;r<10;r+=.5)for(let i=0;i<16;i++){const a=x+Math.cos(i*.3927)*r,b=z+Math.sin(i*.3927)*r;if(ok(a,b))return [+a.toFixed(2),+b.toFixed(2)]}
+  return [x,z];
+}
+function bombSites(){if(!V)return null;if(!V.sites)V.sites={A:findSpot(-15,14),B:findSpot(15,14)};return V.sites}
+/* ---- host ---- */
+let bombTimer=0;
+function bombRoundReset(){
+  const reds=players().filter(p=>p.team==='red');
+  HS.bomb={st:'carried',by:reds.length?reds[Math.floor(Math.random()*reds.length)].id:null,pos:null,site:null,boomAt:0,plantFrom:{},defFrom:{}};
+  HS.rEnd=Date.now()+BOMB.ROUND;
+}
+function bombRoundWin(w,why){
+  if(!roomStarted||!HS.bomb||HS.bomb.st==='over')return;HS.bomb.st='over';HS.rounds[w]++;
+  toAll({t:'bombres',w,why,hs:HS});
+  if(HS.rounds[w]>=HS.goal)setTimeout(()=>endRoom(w),2500);else setTimeout(nextRound,4500);
+}
+function bombHostTick(){
+  if(!roomStarted||HS.mode!=='bomb'){clearInterval(bombTimer);return}
+  const b=HS.bomb,now=Date.now();if(!b||b.st==='over')return;
+  if(b.st==='dropped'){for(const p of players())if(p.team==='red'&&!p.dead&&p.pos&&Math.hypot(p.pos[0]-b.pos[0],p.pos[1]-b.pos[1])<1.5){b.st='carried';b.by=p.id;b.pos=null;toAll({t:'bomb',hs:HS,msg:p.name+' picked up the bomb'});break}}
+  if(b.st==='planted'&&now>=b.boomAt){b.st='boom';toAll({t:'bomb',hs:HS,boom:1});bombRoundWin('red','The bomb exploded');return}
+  if(b.st!=='planted'&&b.st!=='boom'&&now>HS.rEnd){bombRoundWin('blue','Time ran out');return}
+}
+function bombOnKill(v,vid){
+  const b=HS.bomb;if(!b||b.st==='over')return;
+  if(b.by===vid&&b.st==='carried'){b.st='dropped';b.by=null;b.pos=v.pos?[v.pos[0],v.pos[1]]:[0,0];toAll({t:'bomb',hs:HS,msg:'The bomb was dropped!'})}
+  const alive=t=>players().some(p=>p.team===t&&!p.dead);
+  if(!alive('blue'))bombRoundWin('red','Defenders eliminated');
+  else if(!alive('red')&&b.st!=='planted')bombRoundWin('blue','Attackers eliminated');
+}
+function bombHostMsg(m,from,me){
+  if(m.t!=='plant'&&m.t!=='defuse')return false;
+  const b=HS.bomb,now=Date.now();if(!roomStarted||HS.mode!=='bomb'||!b||me.dead||!me.pos)return true;
+  const S2=bombSites();
+  if(m.t==='plant'&&b.st==='carried'&&b.by===from&&me.team==='red'){
+    const site=['A','B'].find(k=>S2&&Math.hypot(me.pos[0]-S2[k][0],me.pos[1]-S2[k][1])<BOMB.SITE_R+.6);
+    if(!site)return true;
+    if(m.go){b.plantFrom[from]=now;return true}
+    if(m.done&&b.plantFrom[from]&&now-b.plantFrom[from]>=BOMB.PLANT-400){b.st='planted';b.site=site;b.pos=[me.pos[0],me.pos[1]];b.boomAt=now+BOMB.FUSE;b.by=null;toAll({t:'bomb',hs:HS,planted:1,msg:'Bomb planted at site '+site+'!'})}
+    if(m.stop)delete b.plantFrom[from];
+  }
+  if(m.t==='defuse'&&b.st==='planted'&&me.team==='blue'&&Math.hypot(me.pos[0]-b.pos[0],me.pos[1]-b.pos[1])<BOMB.DEF_R+.8){
+    if(m.go){b.defFrom[from]=now;toAll({t:'bomb',hs:HS,msg:me.name+' is defusing!',quiet:1});return true}
+    if(m.done&&b.defFrom[from]&&now-b.defFrom[from]>=BOMB.DEFUSE-400){b.st='defused';toAll({t:'bomb',hs:HS,msg:'Bomb defused by '+me.name+'!'});bombRoundWin('blue','Bomb defused')}
+    if(m.stop)delete b.defFrom[from];
+  }
+  return true;
+}
+/* ---- client: site markers, bomb model, plant/defuse button, beeps ---- */
+const BV={g:null,bomb:null,led:null,act:null,t0:0,beepT:0,lastSt:''};
+function bombBuild(){
+  bombClear();if(!V||HS.mode!=='bomb'||S.practice)return;const s=bombSites(),g=new T.Group();
+  for(const k of ['A','B']){const [x,z]=s[k];
+    const ring=new T.Mesh(new T.RingGeometry(BOMB.SITE_R-.25,BOMB.SITE_R,48),new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.75,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.03,z);g.add(ring);
+    const fill=new T.Mesh(new T.CircleGeometry(BOMB.SITE_R-.25,48),new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.12}));fill.rotation.x=-Math.PI/2;fill.position.set(x,.025,z);g.add(fill);
+    const c=document.createElement('canvas');c.width=c.height=128;const x2=c.getContext('2d');x2.fillStyle='rgba(255,122,26,.9)';x2.beginPath();x2.arc(64,64,58,0,7);x2.fill();x2.fillStyle='#fff';x2.font='bold 84px system-ui';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(k,64,70);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));sp.position.set(x,3.6,z);sp.scale.set(1.4,1.4,1);g.add(sp);
+    const t=new T.Mesh(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.55,depthWrite:false}));t.rotation.x=-Math.PI/2;t.position.set(x,.035,z);g.add(t)}
+  const bm=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.42,.16,.3),new T.MeshStandardMaterial({color:0x3b3f2e,roughness:.7}));body.position.y=.08;bm.add(body);
+  for(const x of [-.12,0,.12]){const st=new T.Mesh(new T.CylinderGeometry(.045,.045,.32,10),new T.MeshStandardMaterial({color:0xb08a3a}));st.rotation.x=Math.PI/2;st.position.set(x,.2,0);bm.add(st)}
+  const scr=new T.Mesh(new T.BoxGeometry(.16,.02,.1),new T.MeshBasicMaterial({color:0x1a3a1a}));scr.position.set(.08,.17,-.05);bm.add(scr);
+  const led=new T.Mesh(new T.SphereGeometry(.03,8,6),new T.MeshBasicMaterial({color:0xff2020,toneMapped:false}));led.position.set(-.13,.18,-.08);bm.add(led);
+  bm.visible=false;g.add(bm);V.scene.add(g);BV.g=g;BV.bomb=bm;BV.led=led;
+}
+function bombClear(){if(BV.g&&V)V.scene.remove(BV.g);BV.g=null;BV.bomb=null;BV.act=null;$('bBomb').hidden=true;$('bombBar').hidden=true}
+function bombBoomFx(x,z){
+  if(!V)return;const fb=new T.Mesh(new T.SphereGeometry(1,20,14),new T.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.95,toneMapped:false}));fb.position.set(x,1,z);V.scene.add(fb);
+  const sm=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshStandardMaterial({color:0x3a3632,transparent:true,opacity:.8}));sm.position.set(x,2,z);V.scene.add(sm);
+  const l=new T.PointLight(0xffa040,40,40);l.position.set(x,3,z);V.scene.add(l);let t=0;
+  const f=(tt,dt)=>{t+=dt;fb.scale.setScalar(1+t*22);fb.material.opacity=Math.max(0,.95-t*1.4);sm.scale.setScalar(2+t*9);sm.position.y=2+t*4;sm.material.opacity=Math.max(0,.8-t*.3);l.intensity=Math.max(0,40-t*60);
+    if(t>3){V.scene.remove(fb);V.scene.remove(sm);V.scene.remove(l);V.anim.splice(V.anim.indexOf(f),1)}};V.anim.push(f);
+  const d=Math.hypot(PL.x-x,PL.z-z);if(master){try{noise(actx.currentTime,1.6,'lowpass',500,1.2,Math.max(.25,1-d/60))}catch(e){}}
+  if(d<10&&!S.dead){lastHitBy=null;takeHit(999,false)}else S.shake=Math.max(S.shake||0,Math.max(0,1-d/50));
+}
+function bombClient(m){
+  if(m.t==='bomb'){if(m.msg){if(m.quiet)toast(m.msg);else{banner(m.msg.toUpperCase());speak(m.planted?'Bomb has been planted':m.msg)}}
+    if(m.boom&&HS.bomb&&HS.bomb.pos)bombBoomFx(HS.bomb.pos[0],HS.bomb.pos[1]);hud();return true}
+  if(m.t==='bombres'){const mine=teamOf(myId)===m.w;banner((mine?'ROUND WON':'ROUND LOST')+' · '+String(m.why||'').toUpperCase());speak(m.w==='red'?'Attackers win':'Defenders win');if(mine){P.coins+=25;S.earnC+=25;save()}BV.act=null;$('bBomb').hidden=true;$('bombBar').hidden=true;hud();return true}
+  return false;
+}
+function bombStart(go){
+  const b=HS.bomb;if(!b||S.dead)return;const me=teamOf(myId);
+  if(go){if(BV.act)return;const kind=me==='red'&&b.st==='carried'&&b.by===myId?'plant':me==='blue'&&b.st==='planted'?'defuse':null;if(!kind)return;
+    BV.act={kind,t0:performance.now(),x:PL.x,z:PL.z};send({t:kind,go:1});beep(kind==='plant'?700:500,.08)}
+  else if(BV.act){send({t:BV.act.kind,stop:1});BV.act=null;$('bombBar').hidden=true}
+}
+$('bBomb').addEventListener('pointerdown',e=>{e.preventDefault();bombStart(true)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])$('bBomb').addEventListener(ev,()=>bombStart(false));
+addEventListener('keydown',e=>{if(HS.mode==='bomb'&&S.vmode&&!e.repeat&&e.key.toLowerCase()==='e'&&!(e.target&&e.target.tagName==='INPUT'))bombStart(true)});
+addEventListener('keyup',e=>{if(e.key.toLowerCase()==='e')bombStart(false)});
+function bombFrame(now,dt){
+  if(HS.mode!=='bomb'||S.practice||!V){if(BV.g)bombClear();return}
+  if(!BV.g)bombBuild();const b=HS.bomb;if(!b)return;const s=bombSites(),me=teamOf(myId);
+  // the bomb on the ground (dropped or planted)
+  const show=(b.st==='dropped'||b.st==='planted')&&b.pos;BV.bomb.visible=!!show;if(show)BV.bomb.position.set(b.pos[0],0,b.pos[1]);
+  if(b.st==='planted'){const left=Math.max(0,(b.boomAt-Date.now())/1000),per=left>20?1:left>10?.5:left>5?.3:.15;BV.led.visible=(now/1000%per)<per/2;
+    if(now-BV.beepT>per*1000){BV.beepT=now;const d=Math.hypot(PL.x-b.pos[0],PL.z-b.pos[1]);if(master)beep(1500,.06,'square',1500*(1-Math.min(.85,d/60)))}}
+  // the action button
+  let can=null;if(!S.dead&&!S.ended){
+    if(me==='red'&&b.st==='carried'&&b.by===myId&&s&&['A','B'].some(k=>Math.hypot(PL.x-s[k][0],PL.z-s[k][1])<BOMB.SITE_R))can='PLANT';
+    if(me==='blue'&&b.st==='planted'&&Math.hypot(PL.x-b.pos[0],PL.z-b.pos[1])<BOMB.DEF_R)can='DEFUSE'}
+  const bb=$('bBomb');if(!LE.on){bb.hidden=!can&&!BV.act;if(can)$('bBombT').textContent=can}
+  if(BV.act){const need=BV.act.kind==='plant'?BOMB.PLANT:BOMB.DEFUSE,p=(now-BV.act.t0)/need;
+    if(!can||Math.hypot(PL.x-BV.act.x,PL.z-BV.act.z)>.6){bombStart(false);toast(BV.act?'':'Cancelled: stay still while you '+(can||'work').toLowerCase())}
+    else{$('bombBar').hidden=false;$('bombFill').style.width=Math.min(100,p*100)+'%';$('bombLbl').textContent=(BV.act.kind==='plant'?'Planting… ':'Defusing… ')+Math.max(0,((need-(now-BV.act.t0))/1000)).toFixed(1)+'s';
+      if(p>=1){send({t:BV.act.kind,done:1});BV.act=null;$('bombBar').hidden=true}}}
+  if(b.st!==BV.lastSt){BV.lastSt=b.st;if(b.st==='carried'&&b.by===myId)banner('YOU HAVE THE BOMB · PLANT IT AT A OR B')}
+}
+function bombScore(t,sp){
+  const b=HS.bomb||{},r=HS.rounds||{blue:0,red:0};let st='';
+  if(b.st==='planted'){const l=Math.max(0,Math.ceil((b.boomAt-Date.now())/1000));st='  ·  BOMB AT '+b.site+'  '+l+'s'}
+  else if(b.st==='dropped')st='  ·  BOMB DROPPED';else if(HS.rEnd){const l=Math.max(0,Math.ceil((HS.rEnd-Date.now())/1000));st='  ·  '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}
+  t.append('R'+(HS.round||1)+'  ',sp('sb',r.blue),' – ',sp('sr',r.red),st);
+}
+setInterval(()=>{if(S.on&&HS.mode==='bomb')hud()},1000);
 
 /* ================= install as an app ================= */
 let installEvt=null;
