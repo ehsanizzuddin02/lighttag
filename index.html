@@ -248,6 +248,7 @@ button.tile{font-size:12.5px}
 .teams{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:start}
 .tcol{--tc:#3d8bff;border-radius:14px;padding:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 24%,rgba(10,12,30,.8)),rgba(10,12,30,.75));border:1px solid color-mix(in srgb,var(--tc) 60%,transparent);box-shadow:inset 0 3px 0 var(--tc)}
 .tcol.red{--tc:#ff3d5a}
+.teams{overflow-y:auto;overscroll-behavior:contain}
 .th{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 4px}
 .th b{font-family:"Russo One",sans-serif;font-weight:400;font-size:17px;letter-spacing:.06em;color:var(--tc)}
 .th span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -258,6 +259,8 @@ button.tile{font-size:12.5px}
 .slot em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 6px;border-radius:4px;background:var(--tc);color:#fff}
 .vs{align-self:center;font-family:"Russo One",sans-serif;font-size:26px;color:#fff;text-shadow:3px 0 rgba(255,61,90,.8),-3px 0 rgba(61,139,255,.8)}
 .rbot{display:flex;align-items:center;gap:14px}
+#roomHint{flex:1 1 260px;min-width:0;margin:0;font-size:13px;line-height:1.35;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mhelp{width:auto;padding:5px 12px;font-size:12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;flex:none}
 .rbot p{flex:1;font-size:14px}
 .rbot button.play{width:auto;min-width:260px;padding:14px 26px;font-size:22px}
 .scanbox{position:fixed;inset:0;z-index:6;background:rgba(4,6,16,.88);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -405,6 +408,7 @@ body.laying [data-lay] *{pointer-events:none}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){.rotate{display:flex}}
 [hidden]{display:none!important}
+@media (max-height:440px){.tcol{padding:6px 8px}.th{padding:0 4px 2px}.th b{font-size:15px}.slot{height:28px;margin-top:4px;font-size:13px}.slot .av,.slot img{width:22px;height:22px}.rbot{gap:8px}.rmode{gap:4px 10px}.rmode select{padding-top:4px;padding-bottom:4px}#roomHint{-webkit-line-clamp:1;flex-basis:200px}}
 </style>
 </head>
 <body>
@@ -529,7 +533,7 @@ body.laying [data-lay] *{pointer-events:none}
     <div class="vs">VS</div>
     <div class="tcol red"><div class="th"><b>RED TEAM</b><span id="cnt_red">0/4</span></div><div id="slots_red"></div></div>
   </div>
-  <div class="rbot"><div class="rmode"><label for="modeSel">Mode</label><select id="modeSel"></select><label class="tg sm">Virtual arena<input type="checkbox" id="vrT"></label><span id="mapW" hidden><label for="mapSel">Map</label> <select id="mapSel"></select></span><label class="tg sm">Storm<input type="checkbox" id="stormT"></label><a href="qr.html" target="_blank" class="qrlink">Print QR pickups</a><p id="roomHint"></p></div><button id="bStart" class="play" hidden>START MATCH</button></div>
+  <div class="rbot"><div class="rmode"><label for="modeSel">Mode</label><select id="modeSel"></select><label class="tg sm">Virtual arena<input type="checkbox" id="vrT"></label><span id="mapW" hidden><label for="mapSel">Map</label> <select id="mapSel"></select></span><label class="tg sm">Storm<input type="checkbox" id="stormT"></label><a href="qr.html" target="_blank" class="qrlink">Print QR pickups</a><p id="roomHint"></p><button type="button" class="mhelp" id="bModeHelp">How to play</button></div><button id="bStart" class="play" hidden>START MATCH</button></div>
   <div class="scanbox" id="scanBox" hidden>
     <div class="scancard">
       <div class="scanview"><video id="scanVid" playsinline muted autoplay></video><div class="guide"></div></div>
@@ -658,6 +662,7 @@ body.laying [data-lay] *{pointer-events:none}
   <p class="csub" id="frHint"></p>
 </div></div>
 <div class="loading" id="frPop" hidden><h2 id="frPopT"></h2><p id="frPopM"></p><div class="row" style="width:min(420px,90vw)"><button id="frPopYes">Join</button><button class="ghost" id="frPopNo">Later</button></div></div>
+<div class="loading" id="modeHelp" hidden><h2 id="mhT"></h2><p id="mhP" style="max-width:62ch;font-size:15px;line-height:1.5;max-height:58vh;overflow:auto;text-align:left"></p><button class="ghost" style="width:auto" id="mhOk">Got it</button></div>
 <div class="loading" id="iosHelp" hidden><h2 id="ihT">Install Light Tag</h2><p id="ihP" style="max-width:44ch;font-size:15px;line-height:1.5"></p><p style="max-width:44ch;font-size:13px;opacity:.7;margin-top:8px">Free, no app store needed. It gets its own icon, opens fullscreen and updates itself.</p><button class="ghost" style="width:auto" id="iosOk">Got it</button></div>
 <div class="loading" id="loading" hidden><h2>Getting ready</h2><div class="prog"><i id="progBar"></i></div><p id="loadMsg"></p><button id="loadBack" class="ghost" style="width:auto" hidden>Back</button></div>
 
@@ -1568,7 +1573,11 @@ function renderRoom(){
   $('bStart').hidden=!isHost;$('bStart').disabled=!ok;
   const sel=$('modeSel');if(!sel.options.length)for(const k in MODES){const o=document.createElement('option');o.value=k;o.textContent=MODES[k].n;sel.appendChild(o)}
   sel.value=HS.mode;sel.disabled=!isHost;$('stormT').checked=!!HS.storm;$('stormT').disabled=!isHost;$('vrT').checked=!!HS.vr;$('vrT').disabled=!isHost||!!M.vr;{const ms=$('mapSel');if(!ms.options.length)for(const k in MAPS)ms.add(new Option(MAPS[k].n,k));ms.value=HS.map||'yard';ms.disabled=!isHost;$('mapW').hidden=!HS.vr}
-  $('roomHint').textContent=(HS.vr?'Virtual arena on '+(MAPS[HS.map]||MAPS.yard).n+': everyone plays in the same 3D map from anywhere. ':'')+M.d+(M.team||HS.mode==='infect'||HS.mode==='coop'?(HS.mode==='prop'||HS.mode==='mummy'?'  Teams are picked randomly at the start.':HS.mode==='coop'?'  Everyone is on the same side.':''):'  Teams don\'t matter in this mode.')+(isHost?(ok?'':'  Need more players to start.'):'  Waiting for the host to start…');
+  {const SH={tdm:'Teams race to the most tags.',ffa:'Everyone for themselves; most tags wins.',lts:'Rounds with no respawn; last team alive wins.',jugg:'Tag the Juggernaut to become it.',gun:'Every tag upgrades your gun; first through all wins.',infect:'Tagged players join the infected.',ctf:"Grab the enemy flag and bring it home.",prop:'Hiders become objects; seekers find them.',bomb:'Plant or defuse the bomb.',mummy:'Survive 5 minutes or put every mummy to rest. Best of 5.',coop:'Team up against waves of zombies.'};
+   const st=isHost?(ok?'':' Need more players to start.'):' Waiting for the host…';
+   $('roomHint').textContent=(SH[HS.mode]||'')+(HS.vr?' Map: '+(MAPS[HS.map]||MAPS.yard).n.replace(/ \(.*\)/,'')+'.':'')+st;
+   $('mhT').textContent=M.n;{const q=document.querySelector('.qrlink');if(q)q.hidden=!!HS.vr}}
+  $('mhP').textContent=(HS.vr?'Virtual arena on '+(MAPS[HS.map]||MAPS.yard).n+': everyone plays in the same 3D map from anywhere. ':'')+M.d+(M.team||HS.mode==='infect'||HS.mode==='coop'?(HS.mode==='prop'||HS.mode==='mummy'?'  Teams are picked randomly at the start.':HS.mode==='coop'?'  Everyone is on the same side.':''):'  Teams don\'t matter in this mode.')+(isHost?(ok?'':'  Need more players to start.'):'  Waiting for the host to start…');
   const me=ROS[myId];$('mySw').style.background=MY.face?'center/cover url('+MY.face+')':MY.col||'transparent';$('mySw').classList.toggle('face',!!MY.face);$('bScan').classList.toggle('need',!MY.sig);
   $('bSwitch').disabled=!me||roomStarted;
 }
@@ -4072,6 +4081,7 @@ $('bInstall').onclick=async()=>{
   const [t,p]=installSteps();$('ihT').textContent=t;$('ihP').innerHTML=p;$('iosHelp').hidden=false;
 };
 $('iosOk').onclick=()=>{$('iosHelp').hidden=true};
+$('bModeHelp').onclick=()=>{$('modeHelp').hidden=false};$('mhOk').onclick=()=>{$('modeHelp').hidden=true};
 
 
 /* ================= Mummy Mode ================= */
