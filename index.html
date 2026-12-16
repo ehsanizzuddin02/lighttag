@@ -1525,7 +1525,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.33';
+const GAME_VER='2026.12.34';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -3235,14 +3235,15 @@ function stopVirtual(){coopClear();bombClear();if(V&&V.myProp){V.scene.remove(V.
 // ---- controls ----
 {const z=$('joy');
  z.addEventListener('pointerdown',e=>{if(!S.vmode)return;e.preventDefault();try{z.setPointerCapture(e.pointerId)}catch(x){}
-   if(e.clientX<innerWidth*.45&&JOY.id==null){JOY.id=e.pointerId;JOY.x0=e.clientX;JOY.y0=e.clientY;JOY.dx=JOY.dy=0;const k=$('joyKnob');k.hidden=false;k.style.left=e.clientX+'px';k.style.top=e.clientY+'px'}
+   if(e.clientX<innerWidth*.45&&JOY.id==null){JOY.carry=false;JOY.onF=false;JOY.id=e.pointerId;JOY.x0=e.clientX;JOY.y0=e.clientY;JOY.dx=JOY.dy=0;const k=$('joyKnob');k.hidden=false;k.style.left=e.clientX+'px';k.style.top=e.clientY+'px'}
    else if(LOOK.id==null){LOOK.id=e.pointerId;LOOK.x=e.clientX;LOOK.y=e.clientY}});
- const mv=e=>{if(e.pointerId===JOY.id){const dx=e.clientX-JOY.x0,dy=e.clientY-JOY.y0,m=Math.hypot(dx,dy),R=SET.joyR||60,k=m>R?R/m:1;JOY.dx=dx*k/R;JOY.dy=dy*k/R;$('joyStick').style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+ const f2In=(x,y)=>{const b=$('bFire2');if(b.hidden||b.disabled)return false;const r=b.getBoundingClientRect();return x>r.left-6&&x<r.right+6&&y>r.top-6&&y<r.bottom+6};
+ const mv=e=>{if(e.pointerId===JOY.id){const inF=f2In(e.clientX,e.clientY);if(inF!==JOY.onF){JOY.onF=inF;firing=inF;$('bFire2').classList.toggle('held',inF);if(inF)shoot()}if(inF)return;const dx=e.clientX-JOY.x0,dy=e.clientY-JOY.y0,m=Math.hypot(dx,dy),R=SET.joyR||60,k=m>R?R/m:1;JOY.dx=dx*k/R;JOY.dy=dy*k/R;$('joyStick').style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
    else if(e.pointerId===LOOK.id){lookBy(e.clientX-LOOK.x,e.clientY-LOOK.y);LOOK.x=e.clientX;LOOK.y=e.clientY}};
  addEventListener('pointermove',mv,{passive:true});
- const up=e=>{if(e.pointerId===JOY.id){JOY.id=null;JOY.dx=JOY.dy=0;$('joyKnob').hidden=true;$('joyStick').style.transform=''}if(e.pointerId===LOOK.id)LOOK.id=null};
+ const up=e=>{if(e.pointerId===JOY.id){if(JOY.onF){JOY.onF=false;firing=false;$('bFire2').classList.remove('held')}JOY.last={dx:JOY.dx,dy:JOY.dy,t:performance.now()};JOY.id=null;JOY.dx=JOY.dy=0;$('joyKnob').hidden=true;$('joyStick').style.transform=''}if(e.pointerId===LOOK.id)LOOK.id=null};
  // a finger lifted anywhere (or iOS taking the touch for Control Center / the home bar) must release the stick, or the player keeps walking
- const resetSticks=()=>{if(JOY.id!=null)up({pointerId:JOY.id});LOOK.id=null};
+ const resetSticks=()=>{if(JOY.id!=null)up({pointerId:JOY.id});else if(JOY.carry&&!firing){JOY.carry=false;JOY.dx=JOY.dy=0}LOOK.id=null};
  for(const ev of ['pointerup','pointercancel'])addEventListener(ev,up,true);z.addEventListener('lostpointercapture',up);
  addEventListener('touchend',e=>{if(!e.touches.length)resetSticks();else if(JOY.id!=null&&![...e.touches].some(t=>t.clientX<innerWidth*.5))up({pointerId:JOY.id})},true);
  addEventListener('touchcancel',e=>{if(!e.touches.length)resetSticks()},true);
@@ -3549,8 +3550,9 @@ $('bCrouch').addEventListener('pointerdown',e=>{e.preventDefault();SET.crouchHol
 for(const ev of ['pointerup','pointercancel'])$('bCrouch').addEventListener(ev,()=>{if(SET.crouchHold)vCrouch(false)});
 addEventListener('keydown',e=>{if(!S.vmode||e.repeat||e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k===' ')vJump();else if(k==='c'||k==='control')vCrouch()});
 {const f2=$('bFire2');
- f2.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;f2.classList.add('held');shoot()});
- for(const ev of ['pointerup','pointercancel','pointerleave'])f2.addEventListener(ev,()=>{firing=false;f2.classList.remove('held')});}
+ f2.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;f2.classList.add('held');
+   const L=JOY.last;if(S.vmode&&JOY.id==null&&L&&performance.now()-L.t<700&&Math.hypot(L.dx,L.dy)>.3){JOY.carry=true;JOY.dx=L.dx;JOY.dy=L.dy}shoot()});
+ for(const ev of ['pointerup','pointercancel'])f2.addEventListener(ev,()=>{firing=false;f2.classList.remove('held');if(JOY.carry&&JOY.id==null){JOY.carry=false;JOY.dx=JOY.dy=0}});}
 applyLayout();applyCtl();
 
 /* ================= Prop Hunt ================= */
