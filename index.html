@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#060818">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -170,7 +170,7 @@ button.tile svg{width:28px;height:28px}
 .tmenu{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 44px);left:calc(max(18px,env(safe-area-inset-left)) + 96px);display:flex;flex-direction:column;gap:6px;z-index:4}
 .tmenu button{width:auto;padding:7px 14px;font-size:13px}
 .tmenu{background:rgba(8,12,24,.88);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px;width:min(420px,70vw)}
-.crow{display:flex;gap:6px;align-items:center}.crow input{flex:1;min-width:0;font:15px inherit;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d1226;color:#fff}
+.crow{display:flex;gap:6px;align-items:center}.crow input{flex:1;min-width:0;font:16px inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d1226;color:#fff}
 .tq{display:flex;flex-wrap:wrap;gap:6px}
 .chpill{width:auto!important;min-width:52px;height:26px;padding:0 10px!important;font-size:11px!important;font-weight:800;letter-spacing:.08em;border-radius:13px;background:rgba(47,107,255,.35);border:1px solid #5b8cff;color:#fff;clip-path:none}
 .chpill.all{background:rgba(255,157,61,.35);border-color:#ff9d3d}
@@ -302,7 +302,9 @@ button.tile{font-size:12.5px}
 .rbtn.empty{opacity:.45}
 .rbtn.empty b{background:#ff5a6e;color:#fff}
 #bAim{left:calc(max(18px,env(safe-area-inset-left)) + 44px);top:56vh;width:72px;height:72px}
-#bWeap{right:calc(max(18px,env(safe-area-inset-right)) + 52px);top:15vh;width:72px;height:48px;border-radius:12px}
+#bWeap{right:calc(max(18px,env(safe-area-inset-right)) + 52px);top:15vh;width:72px;height:48px;border-radius:12px}#bWeap::before{content:'';position:absolute;inset:-12px}#bWeap img{pointer-events:none}
+.wpick{position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 134px);top:calc(15vh - 6px);display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw;z-index:30}
+.wpk{width:74px;height:58px;padding:3px;border-radius:10px;background:rgba(8,12,28,.82);border:2px solid rgba(255,255,255,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700}.wpk img{width:58px;height:30px;object-fit:contain;pointer-events:none}.wpk span{pointer-events:none;white-space:nowrap;overflow:hidden;max-width:68px}.wpk.on{border-color:#ffc83d;background:rgba(60,44,8,.85)}
 #bReload{right:calc(max(18px,env(safe-area-inset-right)) + 118px);top:41vh;width:46px;height:46px}
 #bFire{right:calc(max(18px,env(safe-area-inset-right)) + 40px);top:54vh;width:86px;height:86px;background:rgba(255,255,255,.08)}
 #bFire svg,#bFire2 svg{width:34px;height:34px}
@@ -578,7 +580,7 @@ body.laying [data-lay] *{pointer-events:none}
   <div class="uav" id="uav" hidden></div>
   <div class="storm" id="stormFx" hidden>STORM: deal damage or lose HP</div>
   <button class="rbtn" id="bAim">AIM</button>
-  <button class="rbtn" id="bWeap" aria-label="Switch weapon"><img id="weapImg" alt=""></button>
+  <button class="rbtn" id="bWeap" aria-label="Switch weapon (hold to choose)"><img id="weapImg" alt=""></button><div class="wpick" id="weapPick" hidden></div>
   <button class="rbtn" id="bReload" aria-label="Reload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
   <button class="rbtn" id="bProp" aria-label="Change prop" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><small>PROP</small></button>
   <div class="phwait" id="phWait" hidden><b>PROPS ARE HIDING</b><span id="phWaitN">30</span><small>Seekers are released when the timer ends</small></div>
@@ -1525,7 +1527,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.34';
+const GAME_VER='2026.12.35';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1645,10 +1647,20 @@ function init3D(){
   for(let i=0;i<16;i++){const m=new T.Mesh(sg,brass);m.visible=false;scene.add(m);shells.push({m,v:new T.Vector3(),w:new T.Vector3(),t:9})}
   for(let i=0;i<10;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:TEX.smoke,transparent:true,depthWrite:false,opacity:0}));sp.visible=false;scene.add(sp);smokes.push({s:sp,t:9,v:new T.Vector3()})}
 }
+// Smooth graphics: swap physically-based materials for Lambert ones, which cost far less per pixel on phones
+const LITE=new Map();
+function liteMat(m){if(!m||!m.isMeshStandardMaterial)return m;let l=LITE.get(m);if(l)return l;
+  l=new T.MeshLambertMaterial({color:m.color.clone().multiplyScalar(m.metalness>.5?1.25:1),map:m.map,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest,depthWrite:m.depthWrite,flatShading:m.flatShading,vertexColors:m.vertexColors,fog:m.fog});
+  l.name=m.name;LITE.set(m,l);return l}
+function liteScene(root){if(SET.sharp)return;root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.userData.keepStd)return;o.material=Array.isArray(o.material)?o.material.map(liteMat):liteMat(o.material)})}
+// weapons are built once per look and reused, so switching is instant
+const VMC=new Map();
 function equip(k){
   if(VM)scene.remove(VM.g);
-  try{VM=makeGun(k,true)}catch(e){reportErr(e);k='pistol';VM=makeGun(k,true)}
-  addAttachments(VM,k);S.switchAt=performance.now();VM.sway={x:0,y:0};VM.flashT=0;VM.pumpT=0;VM.magBase=VM.mag?VM.mag.position.clone():null;
+  const key=k+'|'+(P.skin||'')+'|'+(P.attOn||[]).join()+'|'+Object.keys(GM.m).length+'|'+(SET.sharp?1:0);let c=VMC.get(key);
+  if(!c){try{c=makeGun(k,true)}catch(e){reportErr(e);k='pistol';c=makeGun(k,true)}addAttachments(c,k);liteScene(c.g);c.magBase0=c.mag?c.mag.position.clone():null;if(VMC.size>10)VMC.delete(VMC.keys().next().value);VMC.set(key,c)}
+  VM=c;if(VM.mag&&VM.magBase0)VM.mag.position.copy(VM.magBase0);
+  S.switchAt=performance.now();VM.sway={x:0,y:0};VM.flashT=0;VM.pumpT=0;VM.magBase=VM.magBase0;
   scene.add(VM.g);S.gun=k;S.switchT=1;S.ads=false;S.heat=0;$('bAim').classList.remove('on');
   $('weapImg').src=THUMBS[k]||'';hud();
 }
@@ -1998,7 +2010,7 @@ function shootInner(free){
   const G=GUNS[S.gun],now=performance.now();
   if(S.reloading&&now-S.reloading>(S.reloadMs||2000)+700){S.reloading=0;S.mag[S.gun]=magOf(S.gun);hud()}
   if(S.paused&&$('pause').hidden)S.paused=false;
-  if(S.dead||S.ended||S.paused||S.reloading||now-(S.switchAt||0)<350||(!free&&now-S.lastShot<G.rate)||!VM||amProp()||seekWait())return;
+  if(S.dead||S.ended||S.paused||S.reloading||now-(S.switchAt||0)<180||(!free&&now-S.lastShot<G.rate)||!VM||amProp()||seekWait())return;
   if(G.melee)return slash(now);
   if(S.mag[S.gun]<=0){if(now-S.lastShot>300){S.lastShot=now;sfxDry()}reload();return}
   S.stats.shots++;const sil=attOn('sil');
@@ -2050,9 +2062,10 @@ function reload(){
   const ms=GUNS[S.gun].reload||RELOAD_MS[gBase(S.gun)]||1800;S.reloading=performance.now();S.reloadMs=ms;S.ads=false;$('bAim').classList.remove('on');sfxReload(ms);hud();
   const k=S.gun;setTimeout(()=>{if(!S.reloading||S.gun!==k)return;S.reloading=0;S.mag[k]=magOf(k);hud()},ms);
 }
+const weapList=()=>[...Object.keys(GUNS).filter(k=>GUNS[k].hidden&&S.mag[k]>0),...P.owned.slice().sort((a,b)=>catIx(a)-catIx(b)||GUNS[a].dmg-GUNS[b].dmg),'knife'];
 function switchGun(){
   if(forcedGun()){toast('Weapon is locked in this mode');return}
-  const list=[...Object.keys(GUNS).filter(k=>GUNS[k].hidden&&S.mag[k]>0),...P.owned.slice().sort((a,b)=>catIx(a)-catIx(b)||GUNS[a].dmg-GUNS[b].dmg),'knife'];S.reloading=0;const i=list.indexOf(S.gun);equip(list[(i+1)%list.length]);if(master)clk(actx.currentTime,1200,.4);toast(GUNS[S.gun].n);
+  const list=weapList();S.reloading=0;const i=list.indexOf(S.gun);equip(list[(i+1)%list.length]);if(master)clk(actx.currentTime,1200,.4);toast(GUNS[S.gun].n);
 }
 function throwNade(kind){
   if(S.paused&&$('pause').hidden)S.paused=false;
@@ -2125,7 +2138,22 @@ $('bAgain').onclick=()=>{leaveArena();if(peer){renderRoom();show('sRoom')}else{r
 const fireBtn=$('bFire');
 fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firing=true;fireBtn.classList.add('held');shoot()});
 for(const ev of ['pointerup','pointercancel','pointerleave'])fireBtn.addEventListener(ev,()=>{firing=false;fireBtn.classList.remove('held')});
-$('bReload').onclick=reload;$('bWeap').onclick=switchGun;
+$('bReload').onclick=reload;
+{const b=$('bWeap'),pk=$('weapPick');let t=null,shut=null;
+ const close=()=>{pk.hidden=true;clearTimeout(shut)};
+ const open=()=>{if(forcedGun()||S.dead||S.ended)return;pk.textContent='';
+   for(const k of weapList()){const x=document.createElement('button');x.className='wpk'+(k===S.gun?' on':'');const im=new Image();im.alt='';im.src=THUMBS[k]||'';const sp=document.createElement('span');sp.textContent=GUNS[k].n;x.append(im,sp);
+     x.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(k!==S.gun&&!S.dead){S.reloading=0;equip(k);toast(GUNS[k].n)}close()});pk.append(x)}
+   pk.hidden=false;clearTimeout(shut);shut=setTimeout(close,5000)};
+ // switch the moment the finger lands; keep holding to open the full weapon list
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.disabled)return;if(!pk.hidden){close();return}switchGun();clearTimeout(t);t=setTimeout(open,420)});
+ for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(t));
+ addEventListener('pointerdown',e=>{if(!pk.hidden&&!pk.contains(e.target)&&e.target!==b)close()},true);}
+// stop the browser from zooming the game (pinch, double tap, or the keyboard opening on chat)
+document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.scale&&e.scale!==1)e.preventDefault()},{passive:false});
+addEventListener('focusout',()=>{const vp=document.querySelector('meta[name=viewport]');if(!vp||!window.visualViewport||visualViewport.scale<1.01)return;const c=vp.content;vp.content=c.replace('maximum-scale=1','maximum-scale=1.0001');setTimeout(()=>{vp.content=c;scrollTo(0,0)},60)});
 $('bAim').onclick=()=>{if(S.reloading||S.dead||S.paused)return;S.ads=!S.ads;$('bAim').classList.toggle('on',S.ads)};
 $('gHeal').onclick=()=>throwNade('heal');$('gArmor').onclick=()=>throwNade('armor');
 $('gFrag').onclick=()=>throwNade('frag');$('gFlash').onclick=()=>throwNade('flash');$('gShield').onclick=()=>throwNade('shield');
@@ -2136,7 +2164,13 @@ const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function frame(now){
   if(!S.on)return;
   requestAnimationFrame(frame);
-  const cap=SET.saver?30:(+SET.fpsCap||60);if(now-(frame.t||0)<1000/cap-3)return;frame.t=now;
+  const cap=SET.saver?30:(+SET.fpsCap||60);if(now-(frame.t||0)<1000/cap-3)return;
+  // dynamic resolution: when the phone can't keep up, draw fewer pixels; raise them again once it's smooth
+  if(frame.t&&(!SET.rscale||SET.rscale==='auto')){const D=frame.dr||(frame.dr={acc:0,n:0,t0:now,good:0});D.acc+=Math.min(250,now-frame.t);D.n++;
+    if(now-D.t0>1500&&D.n>10){const fps=1000*D.n/D.acc,pr=R.getPixelRatio(),max=Math.min(devicePixelRatio||1,Q().pr);let np=pr;
+      if(fps<cap*.82&&pr>.55){np=Math.max(.55,pr-(fps<cap*.6?.2:.1));D.good=0}else if(fps>cap*.95&&pr<max){if(++D.good>=3){np=Math.min(max,pr+.1);D.good=0}}else D.good=0;
+      if(np!==pr){R.setPixelRatio(np);R.setSize(innerWidth,innerHeight,false)}D.t0=now;D.acc=D.n=0}}
+  frame.t=now;
   try{frameBody(now)}catch(e){reportErr(e)}
 }
 function frameBody(now){
@@ -2154,11 +2188,11 @@ function frameBody(now){
   }
   if(crate){crate.g.rotation.y+=dt*1.2;crate.g.rotation.x=Math.sin(now/700)*.2;crate.g.position.y=crate.y+Math.sin(now/500)*.08;if(now>crate.until){scene.remove(crate.g);crate=null}}
   adsT+=((S.ads?1:0)-adsT)*Math.min(1,dt*12);Z=1+(G.zoom-1)*adsT;video.style.transform=Z>1.001&&!S.vmode?`scale(${Z})`:'';
-  const scoped=!!(G.scope&&adsT>.85);$('scope').style.opacity=scoped?1:0;$('cross').classList.toggle('ads',adsT>.35);
+  const scoped=!!(G.scope&&adsT>.85),xa=adsT>.35;if(frameBody.sc!==scoped){frameBody.sc=scoped;$('scope').style.opacity=scoped?1:0}if(frameBody.xa!==xa){frameBody.xa=xa;$('cross').classList.toggle('ads',xa)}
   if(!S.vmode)matchLight(now);
   if(R.domElement.width!==Math.round(W*R.getPixelRatio())){R.setSize(W,H,false);cam3.aspect=W/H;cam3.updateProjectionMatrix()}
   if(VM){
-    S.kick=Math.max(0,S.kick-dt*(G.close||G.scope?5:9));S.switchT=Math.max(0,S.switchT-dt*2.5);S.hurtKick=Math.max(0,(S.hurtKick||0)-dt*5);
+    S.kick=Math.max(0,S.kick-dt*(G.close||G.scope?5:9));S.switchT=Math.max(0,S.switchT-dt*5);S.hurtKick=Math.max(0,(S.hurtKick||0)-dt*5);
     const rp=S.reloading?Math.min(1,(now-S.reloading)/(S.reloadMs||1800)):0,dip=Math.sin(rp*Math.PI),swt=Math.sin(S.switchT*Math.PI/2),t=now/1000,a=adsT,free=1-a*.75;
     const sw=VM.sway,live=now-(MOT.t||0)<300,tx=SET.sway&&live?Math.max(-1,Math.min(1,-MOT.yaw/200)):0,ty=SET.sway&&live?Math.max(-1,Math.min(1,MOT.pitch/200)):0;
     sw.x+=(tx-sw.x)*Math.min(1,dt*7);sw.y+=(ty-sw.y)*Math.min(1,dt*7);
@@ -2944,7 +2978,7 @@ function buildArena(mapId){
        const pool=deco(new T.CircleGeometry(5,40),new T.MeshBasicMaterial({color:0x9fc2ff,transparent:true,opacity:.16,depthWrite:false,blending:T.AdditiveBlending}),0,.03,0);pool.rotation.x=-Math.PI/2;
        const moon=new T.Sprite(new T.SpriteMaterial({map:canvasTex(128,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(235,242,255,1)');g.addColorStop(.3,'rgba(220,232,255,.95)');g.addColorStop(.36,'rgba(160,190,255,.35)');g.addColorStop(1,'rgba(120,150,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)}),fog:false,depthWrite:false,transparent:true}));
        moon.position.set(6,120,-4);moon.scale.setScalar(26);sc.add(moon);
-       const ml=new T.PointLight(0xa8c4ff,sharp?30:24,TOP+4,1.2);ml.position.set(0,TOP-1,0);sc.add(ml)}
+       if(sharp){const ml=new T.PointLight(0xa8c4ff,30,TOP+4,1.2);ml.position.set(0,TOP-1,0);sc.add(ml)}}
       // spiral stairs: three flights placed around the wall so you cross each floor to reach the next
       const stepM=F({color:0xa88a5c});
       for(let k=0;k<NF;k++)for(let i=0;i<STEPS;i++){const a=A0[k]+(i+.5)*DA,top=k*FH+(i+1)*RISE,base=k*FH;
@@ -3014,7 +3048,7 @@ function buildArena(mapId){
        const ct=tileT.clone();ct.repeat.set(20,20);ct.needsUpdate=true;const fp=deco(new T.PlaneGeometry(CN*CS,CN*CS),std({map:ct,roughness:.9}),0,.006,0);fp.rotation.x=-Math.PI/2;
        const sh=new T.Shape();const H2=CN*CS/2;sh.moveTo(-H2,-H2);sh.lineTo(H2,-H2);sh.lineTo(H2,H2);sh.lineTo(-H2,H2);sh.lineTo(-H2,-H2);const hp=new T.Path();hp.absarc(0,0,R+.3,0,Math.PI*2,true);sh.holes.push(hp);
        const cl=deco(new T.ShapeGeometry(sh,48),F({color:0x231a12,side:T.DoubleSide}),0,CEIL,0);cl.rotation.x=Math.PI/2;
-       for(const [x,z] of [[-24,-24],[24,24],[24,-24],[-24,24]].slice(0,sharp?4:2)){const l=new T.PointLight(0xff9040,sharp?22:26,14,1.6);l.position.set(x,3.6,z);sc.add(l)}
+       for(const [x,z] of [[-24,-24],[24,24],[24,-24],[-24,24]].slice(0,sharp?4:0)){const l=new T.PointLight(0xff9040,sharp?22:26,14,1.6);l.position.set(x,3.6,z);sc.add(l)}
        CAT={spawn:[[1,1],[20,1],[1,20],[20,20],[10,4],[11,17],[4,10],[17,11]].map(([c,r])=>[cx(c),cx(r)]),loot:[[2,2],[19,2],[2,19],[19,19]].map(([c,r])=>[cx(c),0,cx(r)])}}
       IB(beamM,beams,true);IB(F({color:0x5a3d24,map:woodT}),posts,true);IB(plankM,planks,true);
       // flames (one mesh) + their warm glow (one points cloud)
@@ -3197,6 +3231,7 @@ function buildArena(mapId){
    if(q){sun.intensity*=1.5;hemi.intensity*=.62;sc.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.35})}
    if(mapId!=='neon'&&mapId!=='tomb'&&mapId!=='tower'){const st=canvasTex(128,(x,n)=>{const gr=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.18,'rgba(255,245,200,.9)');gr.addColorStop(.45,'rgba(255,220,150,.25)');gr.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=gr;x.fillRect(0,0,n,n)},null,1);
      const sp=new T.Sprite(new T.SpriteMaterial({map:st,fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));const d=sun.position.clone().normalize().multiplyScalar(135);sp.position.copy(d);sp.scale.setScalar(mapId==='roof'?40:28);sc.add(sp)}}
+  liteScene(sc);
   V={scene:sc,cam,solid,col,pads,flags,spawns,mapId,half:HF,anim,sun,sunOff:sun.position.clone(),sites:V_BS?V_BS.sites:null,loot:V_BS&&V_BS.loot?V_BS.loot:null,mapGround:V_BS&&V_BS.mapGround||null,mapBlock:V_BS&&V_BS.mapBlock||null,mapCeil:V_BS&&V_BS.mapCeil||null,mini:V_BS&&V_BS.mini||null,dark:V_BS&&V_BS.dark||0};return V;
 }
 // Phones slow down with many separate objects, so join every still object that shares a material into one mesh.
