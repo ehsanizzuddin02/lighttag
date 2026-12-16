@@ -175,7 +175,7 @@ button.tile svg{width:28px;height:28px}
 .chpill{width:auto!important;min-width:52px;height:26px;padding:0 10px!important;font-size:11px!important;font-weight:800;letter-spacing:.08em;border-radius:13px;background:rgba(47,107,255,.35);border:1px solid #5b8cff;color:#fff;clip-path:none}
 .chpill.all{background:rgba(255,157,61,.35);border-color:#ff9d3d}
 #bVch{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 5px);left:calc(max(18px,env(safe-area-inset-left)) + 204px);z-index:3}
-.talkers{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 4px);left:calc(max(18px,env(safe-area-inset-left)) + 264px);display:flex;gap:6px;pointer-events:none;z-index:3}
+.talkers{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 4px);left:calc(max(18px,env(safe-area-inset-left)) + 312px);display:flex;gap:6px;pointer-events:none;z-index:3}
 .talker{font-size:12px;padding:4px 9px;border-radius:12px;background:rgba(125,255,106,.25);border:1px solid #7dff6a;color:#fff}.talker.all{background:rgba(255,157,61,.25);border-color:#ff9d3d}
 .talker::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7dff6a;margin-right:6px;vertical-align:1px}
 .chatlog{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 96px);left:calc(max(18px,env(safe-area-inset-left)) + 40px);max-width:44vw;display:flex;flex-direction:column;gap:3px;pointer-events:none;z-index:3}
@@ -215,6 +215,7 @@ button.tile{font-size:12.5px}
 .qrlink{font-size:13px;color:var(--me)}
 .swatch{height:70px;border-radius:12px;margin:14px 0 4px;border:1px solid rgba(255,255,255,.15)}
 #bTalk{position:fixed;top:max(12px,env(safe-area-inset-top));left:calc(max(18px,env(safe-area-inset-left)) + 162px);width:36px;height:36px}
+#bSpk{position:fixed;top:max(12px,env(safe-area-inset-top));left:calc(max(18px,env(safe-area-inset-left)) + 264px);width:36px;height:36px}#bSpk svg{width:17px;height:17px}#bSpk .x{display:none}#bSpk.off{background:rgba(255,77,94,.35);border-color:#ff4d5e}#bSpk.off .x{display:inline}#bSpk.off .w1,#bSpk.off .w2{display:none}#bSpk.team .w2{display:none}#bSpk .spkTag{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:800;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}
 #bTalk svg{width:16px;height:16px}#bTalk.on{background:rgba(125,255,106,.35);border-color:#7dff6a}
 .compass{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 46px);left:50%;transform:translateX(-50%);width:min(260px,34vw);height:22px;border-bottom:1px solid rgba(255,255,255,.35);pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
 .compass span{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.7);text-shadow:0 1px 2px #000}.compass span.main{font-size:12px;font-weight:700;color:#fff}
@@ -568,7 +569,7 @@ body.laying [data-lay] *{pointer-events:none}
   </div>
   <button class="hbtn" id="bTaunt" aria-label="Taunt"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
   <div class="tmenu" id="tauntMenu" hidden><div class="crow"><button class="chpill" id="cchBtn" aria-label="Chat channel">TEAM</button><input id="chatIn" maxlength="100" placeholder="Message…" autocomplete="off" aria-label="Chat message"><button id="chatSend">Send</button></div><div class="tq" id="tauntQuick"></div></div>
-  <button class="chpill" id="bVch" aria-label="Voice channel">TEAM</button><div class="talkers" id="talkers"></div><div class="chatlog" id="chatLog"></div><div class="fpstag" id="fpsTag" hidden></div>
+  <button class="chpill" id="bVch" aria-label="Voice channel">TEAM</button><button class="hbtn" id="bSpk" aria-label="Speaker"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg><b class="spkTag"></b></button><div class="talkers" id="talkers"></div><div class="chatlog" id="chatLog"></div><div class="fpstag" id="fpsTag" hidden></div>
   <button class="hbtn" id="bTalk" aria-label="Hold to talk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <div class="compass" id="compass" hidden></div>
   <button class="rbtn" id="bMum" aria-label="Mummy power" hidden><span id="bMumI"></span><small id="bMumT">POUNCE</small><i id="bMumCd"></i></button>
@@ -1524,7 +1525,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.31';
+const GAME_VER='2026.12.32';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -3458,7 +3459,7 @@ function buildCtl(){
 function applyCtl(){
   const R=SET.joyR||60,k=$('joyKnob');k.style.width=k.style.height=R*2+'px';k.style.margin=(-R)+'px 0 0 '+(-R)+'px';
   $('bFire2').hidden=!SET.fire2||!S.on;
-  document.querySelectorAll('audio[id^="aud_"]').forEach(a=>{a.muted=!SET.hearAll&&isFoe(myId,a.id.slice(4))});
+  if(!SET.hearAll&&SET.hear==='all')SET.hear='team';if(SET.hearAll&&SET.hear==='team')SET.hear='all';if(typeof applyHear==='function')applyHear();
 }
 let ctlBack=null;
 function openCtl(from){ctlBack=from;buildCtl();$('ctl').hidden=false;if(from==='pause')$('pause').hidden=true}
@@ -3468,8 +3469,8 @@ $('bCtlReset').onclick=()=>{for(const k in CTL_DEF)SET[k]=CTL_DEF[k];saveSet();b
 $('bControls').onclick=()=>openCtl('pause');$('bHomeCtl').onclick=()=>openCtl('home');
 
 /* ---- layout editor ---- */
-const LAY_IDS=['bBomb','bVch','bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','mini'];
-const LAY_NAME={bBomb:'Plant / defuse',bVch:'Voice channel',bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
+const LAY_IDS=['bBomb','bVch','bProp','bFire','bFire2','bAim','bReload','bWeap','bJump','bCrouch','items','bTaunt','bTalk','bSpk','mini'];
+const LAY_NAME={bBomb:'Plant / defuse',bVch:'Voice channel',bSpk:'Speaker',bProp:'Change prop',bFire:'Fire',bFire2:'Left fire',bAim:'Aim',bReload:'Reload',bWeap:'Weapon',bJump:'Jump',bCrouch:'Crouch',items:'Grenades & items',bTaunt:'Taunt',bTalk:'Talk',mini:'Minimap'};
 let LAY={};try{LAY=JSON.parse(LS.get('lighttag-layout')||'{}')||{}}catch(e){LAY={}}
 for(const id of LAY_IDS){const el=$(id);if(el)el.dataset.lay=id}
 function applyLayout(){
@@ -3774,7 +3775,7 @@ async function startVoice(){
 function wireVoice(c,id,st){
   vcalls[id]={c,st};
   c.on('stream',rs=>{let a=document.getElementById('aud_'+id);if(!a){a=document.createElement('audio');a.id='aud_'+id;a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}
-    a.srcObject=rs;a.muted=!SET.hearAll&&isFoe(myId,id);a.play().catch(()=>{})});
+    a.srcObject=rs;a.muted=!hearOK(id);a.play().catch(()=>{})});
   c.on('close',()=>{if(vcalls[id]&&vcalls[id].c===c)delete vcalls[id];const a=document.getElementById('aud_'+id);if(a)a.remove()});
   c.on('error',()=>{if(vcalls[id]&&vcalls[id].c===c)delete vcalls[id]});
 }
@@ -3805,6 +3806,11 @@ function talk(on){
 function stopVoice(){for(const id in vcalls){try{vcalls[id].c.close()}catch(e){}try{vcalls[id].st.getTracks().forEach(t=>t.stop())}catch(e){}}vcalls={};
   if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micP=null;talking=false;$('bTalk').classList.remove('on');document.querySelectorAll('audio[id^="aud_"]').forEach(a=>a.remove());$('talkers').textContent='';for(const k in TALK)delete TALK[k]}
 if(SET.vch!=='all')SET.vch='team';if(SET.hearAll===undefined)SET.hearAll=true;
+if(!['all','team','off'].includes(SET.hear))SET.hear=SET.hearAll?'all':'team';
+function hearOK(id){return SET.hear==='all'||(SET.hear==='team'&&!isFoe(myId,id))}
+function applyHear(){document.querySelectorAll('audio[id^="aud_"]').forEach(a=>{a.muted=!hearOK(a.id.slice(4))});const b=$('bSpk');b.classList.toggle('off',SET.hear==='off');b.classList.toggle('team',SET.hear==='team');b.querySelector('.spkTag').textContent=SET.hear==='all'?'ALL':SET.hear==='team'?'TEAM':'OFF'}
+$('bSpk').onclick=()=>{SET.hear=SET.hear==='all'?'team':SET.hear==='team'?'off':'all';SET.hearAll=SET.hear==='all';saveSet();applyHear();unlockAudio();toast(SET.hear==='all'?'Speaker: hearing everyone':SET.hear==='team'?'Speaker: hearing your team only':'Speaker off: you hear nobody')};
+applyHear();
 function chLabel(el,v){el.textContent=v==='all'?'ALL':'TEAM';el.classList.toggle('all',v==='all')}
 chLabel($('bVch'),SET.vch);
 $('bVch').onclick=()=>{SET.vch=SET.vch==='all'?'team':'all';saveSet();chLabel($('bVch'),SET.vch);if(talking){talking=false;talk(true)}vadOn=false;toast(SET.vch==='all'?'Voice: everyone hears you (enemies too)':'Voice: only your team hears you')};
