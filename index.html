@@ -658,7 +658,7 @@ body.laying [data-lay] *{pointer-events:none}
   <p class="csub" id="frHint"></p>
 </div></div>
 <div class="loading" id="frPop" hidden><h2 id="frPopT"></h2><p id="frPopM"></p><div class="row" style="width:min(420px,90vw)"><button id="frPopYes">Join</button><button class="ghost" id="frPopNo">Later</button></div></div>
-<div class="loading" id="iosHelp" hidden><h2>Install on iPhone</h2><p style="max-width:40ch;font-size:15px">In Safari, tap the <b style="color:#fff">Share</b> button, then <b style="color:#fff">Add to Home Screen</b>. Light Tag will open fullscreen from its own icon.</p><button class="ghost" style="width:auto" id="iosOk">Got it</button></div>
+<div class="loading" id="iosHelp" hidden><h2 id="ihT">Install Light Tag</h2><p id="ihP" style="max-width:44ch;font-size:15px;line-height:1.5"></p><p style="max-width:44ch;font-size:13px;opacity:.7;margin-top:8px">Free, no app store needed. It gets its own icon, opens fullscreen and updates itself.</p><button class="ghost" style="width:auto" id="iosOk">Got it</button></div>
 <div class="loading" id="loading" hidden><h2>Getting ready</h2><div class="prog"><i id="progBar"></i></div><p id="loadMsg"></p><button id="loadBack" class="ghost" style="width:auto" hidden>Back</button></div>
 
 <script>
@@ -4058,10 +4058,18 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('bInstall').hidden=standalone()});
 addEventListener('appinstalled',()=>{$('bInstall').hidden=true;installEvt=null});
-if(isIOS&&!standalone())$('bInstall').hidden=false;
+// the Install button shows for everyone not yet playing from the installed app; browsers that can't install directly get the right steps
+if(!standalone())$('bInstall').hidden=false;
+function installSteps(){const ua=navigator.userAgent,B=t=>'<b style="color:#fff">'+t+'</b>';
+  const inApp=/FBAN|FBAV|Instagram|Line\/|WhatsApp|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua);
+  if(inApp)return ['Open in your browser first',"You opened the game inside another app, which can't install it. Tap the "+B('⋮')+' or '+B('…')+' menu and choose '+B(isIOS?'Open in Safari':'Open in Chrome')+', then tap '+B('Install app')+' again.'];
+  if(isIOS)return /CriOS|FxiOS|EdgiOS/.test(ua)?['Install on iPhone','Tap the '+B('Share')+' button (top right or bottom), then '+B('Add to Home Screen')+'. If you don\'t see it, open this page in '+B('Safari')+'.']:['Install on iPhone','In Safari, tap the '+B('Share')+' button at the bottom, scroll down and tap '+B('Add to Home Screen')+', then '+B('Add')+'.'];
+  if(/SamsungBrowser/.test(ua))return ['Install on Samsung','Tap the '+B('☰')+' menu at the bottom, then '+B('Add page to')+' → '+B('Home screen')+'.'];
+  if(/Firefox/.test(ua))return ['Install on Android','Tap the '+B('⋮')+' menu, then '+B('Install')+' (or '+B('Add to Home screen')+').'];
+  return ['Install the app','Tap the '+B('⋮')+' menu at the top right of Chrome, then '+B('Install app')+' or '+B('Add to Home screen')+'.']}
 $('bInstall').onclick=async()=>{
-  if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('bInstall').hidden=true}
-  else if(isIOS)$('iosHelp').hidden=false;
+  if(installEvt){installEvt.prompt();try{const c=await installEvt.userChoice;if(c&&c.outcome==='accepted')$('bInstall').hidden=true}catch(e){}installEvt=null;return}
+  const [t,p]=installSteps();$('ihT').textContent=t;$('ihP').innerHTML=p;$('iosHelp').hidden=false;
 };
 $('iosOk').onclick=()=>{$('iosHelp').hidden=true};
 
