@@ -1166,7 +1166,8 @@ const GUN_CREDITS=[
   ['Knife','Utility Knife','Veerle Zandstra','https://sketchfab.com/3d-models/utility-knife-b56f12426f9d42b6bbbd35726ddd69a3'],
   ['Minigun','M134 handheld (Minigun)','Alexander_Borisevich','https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5'],
   ['Bazooka','Bazooka/ Rocket Launcher Low Poly','Shaz','https://sketchfab.com/3d-models/bazooka-rocket-launcher-low-poly-bf7d92ee041b4506973841f46b14ce62'],
-  ['Zombies','Zombie Walk Test','OSCAR CREATIVO','https://sketchfab.com/3d-models/zombie-walk-test-165fd9342c364216bfdd8c2f1102223c']];
+  ['Zombies','Zombie Walk Test','OSCAR CREATIVO','https://sketchfab.com/3d-models/zombie-walk-test-165fd9342c364216bfdd8c2f1102223c'],
+  ['Mummies','Scary Faceless Dead Mummy in Old Cloth','Pigcraft','https://sketchfab.com/3d-models/scary-faceless-dead-mummy-in-old-cloth-a3d8a8bd527241a1a22eef55769b521e']];
 const GM={m:{},box:{},p:null};
 function gmPrep(k,scene){
   const c=GM_CFG[k],root=new T.Group(),inner=new T.Group();root.add(inner);inner.add(scene);scene.updateMatrixWorld(true);
@@ -1566,7 +1567,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.41';
+const GAME_VER='2026.12.42';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -3399,7 +3400,7 @@ function fxPrewarm(){try{if(!V||V.warm||!R)return;V.warm=1;const g=new T.Group()
   if(HS.mode==='mummy'&&ROS[myId]){const prev=AV[myId];try{const m=mummyAvatar(myId);if(m&&m.g)g.add(m.g)}catch(e){}if(prev)AV[myId]=prev;else delete AV[myId]}
   for(const k of ['bazooka','minigun'])if(GUNS[k])try{g.add(makeGun(k,false).g)}catch(e){}
   g.position.set(0,-500,0);V.scene.add(g);R.compile(V.scene,V.cam);V.scene.remove(g);g.traverse(o=>{if(o.isMesh||o.isPoints)fxDispose(o)})}catch(e){reportErr(e)}}
-function startVirtual(){loadModel();loadZombieModel();camPause();
+function startVirtual(){loadModel();loadZombieModel();if(HS.mode==='mummy'&&!S.practice)loadMummyModel();camPause();
   buildArena(S.practice?$('prMap').value:HS.map);fxPrewarm();S.vmode=true;video.hidden=true;$('joy').hidden=false;$('mini').hidden=false;$('compass').hidden=true;$('bJump').hidden=$('bCrouch').hidden=false;applyCtl();
   for(const id in AV){V.scene.remove(AV[id].g);delete AV[id]}ZOMB=[];vSpawn();
   banner((MAPS[V.mapId]||MAPS.yard).n.toUpperCase());
@@ -3439,16 +3440,29 @@ function loadModel(){
     if(!T||!T.GLTFLoader||!T.SkeletonUtils){MODEL.fail=true;res(null);return}
     try{new T.GLTFLoader().load('models/soldier.glb',g=>{
       g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.colorSpace=T.SRGBColorSpace}});
-      g.scene.updateMatrixWorld(true);let hb=null;g.scene.traverse(o=>{if(o.isBone&&/head$/i.test(o.name))hb=o});MODEL.h=hb?hb.getWorldPosition(new T.Vector3()).y+.2:1.8;if(!(MODEL.h>1&&MODEL.h<3))MODEL.h=1.8;MODEL.g=g;
-      for(const id in AV){if(V)V.scene.remove(AV[id].g);delete AV[id]} // rebuild players with the real model
-      if(ZMOD.ready)zRunClip();
-      res(g)},undefined,()=>{MODEL.fail=true;res(null)})}catch(e){MODEL.fail=true;res(null)}
+      MODEL.src=g;const done=gg=>{gg.scene.updateMatrixWorld(true);let hb=null;gg.scene.traverse(o=>{if(o.isBone&&/head$/i.test(o.name))hb=o});MODEL.h=hb?hb.getWorldPosition(new T.Vector3()).y+.2:1.8;if(!(MODEL.h>1&&MODEL.h<3))MODEL.h=1.8;MODEL.g=gg;
+        for(const id in AV){if(V)V.scene.remove(AV[id].g);delete AV[id]} // rebuild players with the real model
+        if(ZMOD.ready)zRunClip();res(gg)};
+      // players wear the Ready Player Me avatar; it moves with the soldier's idle/walk/run, re-aimed onto its own skeleton
+      new T.GLTFLoader().load('models/avatar.glb',a=>{try{a.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.colorSpace=T.SRGBColorSpace;o.frustumCulled=false}});
+        const clips=g.animations.map(c=>retargetClip(c,g.scene,a.scene)).filter(Boolean);if(!clips.length)throw 0;MODEL.rpm=true;done({scene:a.scene,animations:clips})}catch(e){done(g)}},undefined,()=>done(g));
+      },undefined,()=>{MODEL.fail=true;res(null)})}catch(e){MODEL.fail=true;res(null)}
   });
   return MODEL.p;
 }
+// copy an animation from one humanoid skeleton to another with the same bone names (Mixamo style), correcting for different rest poses
+function retargetClip(clip,src,dst){
+  const nm=n=>n.replace(/^mixamorig:?/i,'').replace(/_\d+$/,'').toLowerCase(),sb={},tb={},sh={},th={};
+  src.traverse(o=>{if(o.isBone){sb[nm(o.name)]=o.quaternion.clone();if(/hips/i.test(o.name))sh.y=o.position.y}});dst.traverse(o=>{if(o.isBone){tb[nm(o.name)]={n:o.name,q:o.quaternion.clone()};if(/hips/i.test(o.name))th.y=o.position.y}});
+  const q=new T.Quaternion(),k=sh.y&&th.y?th.y/sh.y:1,tr=[];
+  for(const t of clip.tracks){const i=t.name.lastIndexOf('.'),b=nm(t.name.slice(0,i)),p=t.name.slice(i+1),d=tb[b];if(!d)continue;const c=t.clone();c.name=d.n+'.'+p;
+    if(p==='quaternion'){if(!sb[b])continue;const sR=sb[b].clone().invert();for(let j=0;j<c.values.length;j+=4){q.fromArray(c.values,j);q.premultiply(sR);q.premultiply(d.q);q.toArray(c.values,j)}tr.push(c)}
+  } // hip position tracks are left out: the two skeletons use different units and axes, and the game moves players itself
+  return tr.length?new T.AnimationClip(clip.name,clip.duration,tr):null;
+}
 function modelRig(tint,k){
   const m=T.SkeletonUtils.clone(MODEL.g.scene),s=1.78/MODEL.h;m.scale.setScalar(s);m.rotation.y=Math.PI;
-  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;const mt=o.material.clone();if(tint!=null){mt.color.lerp(new T.Color(tint),k);if(k<.6){mt.emissive=new T.Color(tint);mt.emissiveIntensity=.16}}o.material=mt}});
+  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;const mt=o.material.clone();if(tint!=null&&(!MODEL.rpm||/Outfit_Top/.test(mt.name))){mt.color.lerp(new T.Color(tint),MODEL.rpm?.45:k);if(k<.6){mt.emissive=new T.Color(tint);mt.emissiveIntensity=.16}}o.material=mt}});
   const mixer=new T.AnimationMixer(m),act={};for(const c of MODEL.g.animations){const n=c.name.toLowerCase();if(n.includes('tpose'))continue;act[n.includes('run')?'run':n.includes('walk')?'walk':'idle']=mixer.clipAction(c)}
   const bone=n=>{let f=null;m.traverse(o=>{if(!f&&o.isBone&&o.name.toLowerCase().replace('mixamorig','')===n)f=o});return f};
   m.updateMatrixWorld(true);
@@ -3717,8 +3731,8 @@ function loadZombieModel(){
   return ZMOD.p;
 }
 function zRunClip(){
-  if(ZMOD.run||!ZMOD.ready||!MODEL.g)return ZMOD.run;const src=MODEL.g.animations.find(a=>/run/i.test(a.name));if(!src)return null;
-  const sb={};MODEL.g.scene.traverse(o=>{if(o.isBone)sb[o.name]=o.quaternion.clone()});const tb={},map={};ZMOD.scene.traverse(o=>{if(o.isBone){tb[o.name]=o.quaternion.clone();map[o.name.replace(/_\d+$/,'')]=o.name}});
+  const SRC=MODEL.src||MODEL.g;if(ZMOD.run||!ZMOD.ready||!SRC)return ZMOD.run;const src=SRC.animations.find(a=>/run/i.test(a.name));if(!src)return null;
+  const sb={};SRC.scene.traverse(o=>{if(o.isBone)sb[o.name]=o.quaternion.clone()});const tb={},map={};ZMOD.scene.traverse(o=>{if(o.isBone){tb[o.name]=o.quaternion.clone();map[o.name.replace(/_\d+$/,'')]=o.name}});
   const q=new T.Quaternion(),tr=src.tracks.filter(t=>/quaternion$/.test(t.name)).map(t=>{const [b,p]=t.name.split('.'),nb=map[b];if(!nb||!sb[b])return null;const c=t.clone();c.name=nb+'.'+p;const sR=sb[b].clone().invert(),tR=tb[nb];
     for(let i=0;i<c.values.length;i+=4){q.fromArray(c.values,i);q.premultiply(sR);q.premultiply(tR);q.toArray(c.values,i)}return c}).filter(Boolean);
   ZMOD.run=new T.AnimationClip('zrun',src.duration,tr);return ZMOD.run;
@@ -4966,7 +4980,49 @@ function mumTex(){if(MUMTEX)return MUMTEX;const mk=(base,gap,stain)=>canvasTex(1
   for(let i=0;i<220;i++){x.fillStyle='rgba(0,0,0,'+r()*.12+')';x.fillRect(r()*n,r()*n,2,1)}},null,1);
   MUMTEX={wrap:mk('#ddd0ad','#3b2c1c','#7a5a30'),dark:mk('#5a4b38','#14100b','#000'),strip:canvasTex(64,(x,n)=>{x.clearRect(0,0,n,n);x.fillStyle='#d9cba5';x.fillRect(8,0,n-16,n);const r=rnd(3);
     for(let i=0;i<10;i++){x.clearRect(8+r()*(n-16),n-8-r()*14,4+r()*6,20)}x.fillStyle='rgba(90,65,35,.3)';for(let i=0;i<6;i++)x.fillRect(8,r()*n,n-16,2)},null,1)};return MUMTEX}
+// ---- mummy model ("Scary Faceless Dead Mummy in Old Cloth" by Pigcraft, CC-BY-4.0). It has no skeleton, so its legs, arms and rags are moved in the vertex shader ----
+const MMOD={p:null,ready:false,scene:null};
+function loadMummyModel(){
+  if(MMOD.p)return MMOD.p;
+  MMOD.p=new Promise(res=>{if(!T||!T.GLTFLoader){res(null);return}
+    try{new T.GLTFLoader().load('models/mummy.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true}});MMOD.scene=g.scene;MMOD.ready=true;
+      for(const id in AV)if(AV[id].cls&&!AV[id].mm){if(V)V.scene.remove(AV[id].g);delete AV[id]} // swap any stand-in mummies for the real one
+      res(g)},undefined,()=>res(null))}catch(e){res(null)}});
+  return MMOD.p;
+}
+// mesh space: x forward, y sideways, z up (the file stands on its side; its node turns it upright)
+const MUM_VS=`
+float hz=-.07,hx=-.03,sd=p.y<0.?-1.:1.;
+float wl=smoothstep(hz+.05,hz-.12,p.z),al=sin(uPh)*.36*sd*wl*uMv;
+vec2 dl=p.xz-vec2(hx,hz);p.xz=vec2(hx,hz)+vec2(dl.x*cos(al)-dl.y*sin(al),dl.x*sin(al)+dl.y*cos(al));
+float wa=smoothstep(.09,.2,abs(p.y))*smoothstep(.02,.14,p.z)*(1.-wl),aa=(sin(uT*1.5+sd)*.07+sin(uPh+sd*1.57)*.12*uMv)*wa;
+vec2 da=p.xz-vec2(0.,.27);p.xz=vec2(0.,.27)+vec2(da.x*cos(aa)-da.y*sin(aa),da.x*sin(aa)+da.y*cos(aa));
+float up=smoothstep(hz,.5,p.z);p.z+=abs(cos(uPh))*.014*uMv+sin(uT*1.6)*.004*up;p.y+=sin(uPh)*.012*uMv*up+sin(uT*.7)*.006*up;
+p.x+=sin(uT*3.1+p.z*30.+p.y*21.)*.005+uLunge*.08*up;`;
+function mummyModelAvatar(id){
+  const p=ROS[id],cls=mumClsOf(id),wraith=cls==='wraith',host=!!(HS.mum&&HS.mum[id]&&HS.mum[id].host);
+  const g=new T.Group(),inner=MMOD.scene.clone();inner.rotation.y=Math.PI/2;const H=host?2.35:2.0;inner.scale.setScalar(H);inner.position.y=.5*H+.02;g.add(inner);
+  const U={uPh:{value:Math.random()*6},uT:{value:0},uMv:{value:0},uLunge:{value:0}};
+  inner.traverse(o=>{if(!o.isMesh)return;const m=o.material.clone();m.vertexColors=true;m.roughness=1;m.metalness=0;
+    m.color=new T.Color(cls==='pharaoh'?0xffe0a0:cls==='anubis'?0x9a8c7a:wraith?0x6a5a48:0xffffff);if(wraith){m.transparent=true;m.opacity=.7}
+    if(cls==='pharaoh'){m.emissive=new T.Color(0x3a2a08)}
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uT,uMv,uLunge;\n'+sh.vertexShader.replace('#include <begin_vertex>','vec3 p=position;'+MUM_VS+'\nvec3 transformed=p;')};
+    m.customProgramCacheKey=()=>'mumvs';o.material=m});
+  // class marks: glowing eyes in the faceless head (pharaoh blue, anubis gold, wraith green), a gold collar for the pharaoh
+  const eyeC=cls==='pharaoh'?0x7ff0ff:cls==='anubis'?0xffc23a:0xb8ff5a,glow=new T.Sprite(new T.SpriteMaterial({map:mumGlowTex(),color:eyeC,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  glow.scale.setScalar(.28*H/2);glow.position.set(0,.91*H,-.17*H);g.add(glow);
+  if(cls==='pharaoh'){const col=new T.Mesh(new T.TorusGeometry(.17*H/2,.03,6,20),new T.MeshStandardMaterial({color:0xd9a93a,metalness:.85,roughness:.3}));col.rotation.x=Math.PI/2+.5;col.position.set(0,.82*H,-.1*H);g.add(col)}
+  const hb=[],box=(w,h,d,y,z,head)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));b.position.set(0,y,z);b.userData.pid=id;b.userData.head=!!head;g.add(b);hb.push(b);return b};
+  const k=H/2;box(.55*k,.75*k,.6*k,1.3*k,-.12*k);box(.45*k,1.0*k,.4*k,.5*k,0);box(.34*k,.34*k,.38*k,1.82*k,-.4*k,true);
+  const tagC=document.createElement('canvas');tagC.width=256;tagC.height=64;const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(tagC),depthTest:false,transparent:true}));tag.scale.set(1.1,.28,1);tag.position.y=H+.35;g.add(tag);
+  const dummy=()=>new T.Object3D();V.scene.add(g);
+  const a={g,hb,ll:dummy(),rl:dummy(),la:dummy(),ra:dummy(),tag,tagC,mixer:null,act:{},cur:null,look:avLook(p?p.name:id),tx:0,tz:0,tyaw:0,mv:0,ph:0,hp:-1,dead:false,fall:0,team:'red',model:true,cls,mm:U};
+  AV[id]=a;return a;
+}
+function mumAnimateModel(a,p,t,dt){const U=a.mm,mv=!!(p.pos&&p.pos[4])&&!p.dead;U.uMv.value+=((mv?1:0)-U.uMv.value)*Math.min(1,dt*6);U.uPh.value+=dt*(mv?5.6:0);U.uT.value=t;}
+
 function mummyAvatar(id){
+  if(MMOD.ready)return mummyModelAvatar(id);
   const p=ROS[id],cls=mumClsOf(id),wraith=cls==='wraith',host=!!(HS.mum&&HS.mum[id]&&HS.mum[id].host),X=mumTex();
   const wrapT=(wraith?X.dark:X.wrap).clone();wrapT.needsUpdate=true;wrapT.repeat.set(2,3);
   const skin=new T.MeshStandardMaterial({map:wrapT,roughness:1,transparent:wraith,opacity:wraith?.62:1,emissive:wraith?0x0d0a06:0x1c160c});
@@ -5026,6 +5082,7 @@ function mummyAvatar(id){
 let MUMGLOW=null;function mumGlowTex(){return MUMGLOW||(MUMGLOW=canvasTex(64,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)}))}
 // shamble: stiff legs, swaying reaching arms, bobbing hunched body, trailing strips
 function mumAnimate(a,p,t,dt){
+  if(a.mm){mumAnimateModel(a,p,t,dt);return}
   const m=a.mr,mv=!!(p.pos&&p.pos[4])&&!p.dead;m.ph+=dt*(mv?6.2:0);const s=Math.sin(m.ph),c=Math.cos(m.ph);
   m.L.hip.rotation.x=mv?s*.42:m.L.hip.rotation.x*.9;m.R.hip.rotation.x=mv?-s*.42:m.R.hip.rotation.x*.9;
   m.L.knee.rotation.x=.18+(mv?Math.max(0,-s)*.55:0);m.R.knee.rotation.x=.18+(mv?Math.max(0,s)*.55:0);

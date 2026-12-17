@@ -14,3 +14,4 @@ Changes made for Light Tag: resized and turned to fit the game, textures shrunk 
 | Minigun | [M134 handheld (Minigun)](https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5) | Alexander_Borisevich |
 | Bazooka | [Bazooka/ Rocket Launcher Low Poly](https://sketchfab.com/3d-models/bazooka-rocket-launcher-low-poly-bf7d92ee041b4506973841f46b14ce62) | Shaz |
 | Zombies | [Zombie Walk Test](https://sketchfab.com/3d-models/zombie-walk-test-165fd9342c364216bfdd8c2f1102223c) | OSCAR CREATIVO |
+| Mummies | [Scary Faceless Dead Mummy in Old Cloth](https://sketchfab.com/3d-models/scary-faceless-dead-mummy-in-old-cloth-a3d8a8bd527241a1a22eef55769b521e) | Pigcraft |
