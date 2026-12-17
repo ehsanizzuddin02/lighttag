@@ -1165,7 +1165,8 @@ const GUN_CREDITS=[
   ['Snipers','Modern Sniper Rifle | Free Lowpoly','Vlasov Daniil','https://sketchfab.com/3d-models/modern-sniper-rifle-free-lowpoly-45c99509f1ee4c2a8c9c3336d3e2ff5a'],
   ['Knife','Utility Knife','Veerle Zandstra','https://sketchfab.com/3d-models/utility-knife-b56f12426f9d42b6bbbd35726ddd69a3'],
   ['Minigun','M134 handheld (Minigun)','Alexander_Borisevich','https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5'],
-  ['Bazooka','Bazooka/ Rocket Launcher Low Poly','Shaz','https://sketchfab.com/3d-models/bazooka-rocket-launcher-low-poly-bf7d92ee041b4506973841f46b14ce62']];
+  ['Bazooka','Bazooka/ Rocket Launcher Low Poly','Shaz','https://sketchfab.com/3d-models/bazooka-rocket-launcher-low-poly-bf7d92ee041b4506973841f46b14ce62'],
+  ['Zombies','Zombie Walk Test','OSCAR CREATIVO','https://sketchfab.com/3d-models/zombie-walk-test-165fd9342c364216bfdd8c2f1102223c']];
 const GM={m:{},box:{},p:null};
 function gmPrep(k,scene){
   const c=GM_CFG[k],root=new T.Group(),inner=new T.Group();root.add(inner);inner.add(scene);scene.updateMatrixWorld(true);
@@ -1565,7 +1566,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.40';
+const GAME_VER='2026.12.41';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -2515,6 +2516,8 @@ function makeZombie(type){
   if(!ZM.skin){ZM.skin=new T.MeshStandardMaterial({color:0x7d9466,roughness:.85});ZM.pants=new T.MeshStandardMaterial({color:0x2e3340,roughness:.9});ZM.eye=new T.MeshBasicMaterial({color:0xff3020,toneMapped:false});
     ZM.shirts=[0x4a5a7a,0x7a4a4a,0x5a5a5a,0x8a7a5a,0x3f5f4a].map(c=>new T.MeshStandardMaterial({color:c,roughness:.95}));ZM.shadow=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false})}
   const g=new T.Group(),z={g,hp:60+zWave()*12,dead:0,ph:Math.random()*6,atk:0,speed:.55+Math.random()*.35+zWave()*.06};
+  if(type==null&&!S.vmode||type==null&&S.practice){type=Math.random()<Math.min(.35,.08+zWave()*.04)?1:0;if(type===1)z.speed*=2.6}
+  if(ZMOD.ready)return zombieFromModel(z,type|0);
   return makeHorrorZombie(z,type|0);
   const mesh=(geo,mat,x,y,zz,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,zz);m.userData.z=z;(par||g).add(m);return m};
   const shirt=ZM.shirts[Math.floor(Math.random()*ZM.shirts.length)];
@@ -2542,7 +2545,7 @@ function zUpdate(now,dt){
   if(zLeft>0&&now>zNext){spawnZombie();zLeft--;zNext=now+Math.max(700,2600-S.zwave*160)}
   for(let i=ZOMB.length-1;i>=0;i--){const z=ZOMB[i],p=z.g.position;
     if(z.dead){if(!zDie(z,dt)){z.dead+=dt;z.g.rotation.x=Math.max(-Math.PI/2,-z.dead*3)}if(z.dead>2.6){wScene.remove(z.g);ZOMB.splice(i,1)}continue}
-    const T0=zT(),dx=T0.x-p.x,dz=T0.z-p.z,dist=Math.hypot(dx,dz);z.g.rotation.y=Math.atan2(dx,dz);z.ph+=dt*z.speed*6;if(z.mixer)z.mixer.update(dt);
+    const T0=zT(),dx=T0.x-p.x,dz=T0.z-p.z,dist=Math.hypot(dx,dz);z.g.rotation.y=Math.atan2(dx,dz);z.ph+=dt*z.speed*6;if(z.mixer&&!z.model)z.mixer.update(dt);
     const sw=Math.sin(z.ph);z.atkT=(z.atkT??9)+dt;zAnim(z,dt,dist>1.05?z.speed:0,z.atkT);
     if(dist>1.05){const mx=dx/dist*z.speed*dt,mz=dz/dist*z.speed*dt;if(!S.vmode||!blocked(p.x+mx,p.z))p.x+=mx;if(!S.vmode||!blocked(p.x,p.z+mz))p.z+=mz;p.y=T0.y}
     else if(!S.dead&&now-z.atk>1100){z.atk=now;z.atkT=0;lastHitBy=null;takeHit(8+S.zwave*2,false);if(master)noise(actx.currentTime,.25,'lowpass',300,.7,.5)}
@@ -2553,7 +2556,7 @@ function zHit(ix,iy,dmg,melee){
   const W=innerWidth,H=innerHeight;v2.set(ix/W*2-1,-(iy/H*2-1));rc.setFromCamera(v2,wCam);
   const hits=rc.intersectObjects(ZOMB.filter(z=>!z.dead).map(z=>z.g),true);if(!hits.length)return false;
   const h=hits[0],z=h.object.userData.z;if(!z)return false;if(melee&&h.distance>2)return 'far';
-  const head=!!h.object.userData.head,d=Math.round(dmg*(head?2:1));z.hp-=d;if(S.vmode)zBlood(h.point);S.stats.hits++;S.stats.dmg+=d;if(head){S.stats.heads++;track('heads')}
+  const head=!!h.object.userData.head||!!(h.object.userData.hy&&h.point.y>z.g.position.y+h.object.userData.hy),d=Math.round(dmg*(head?2:1));z.hp-=d;if(S.vmode)zBlood(h.point);S.stats.hits++;S.stats.dmg+=d;if(head){S.stats.heads++;track('heads')}
   addSparks(ix,iy,true);pop(ix,iy-30,d,head?'#ffc83d':'#9dff7a');hitMarker(head);sfxHit(head);
   if(z.hp<=0){z.dead=.001;S.zkills++;track('zkills');P.coins+=5;S.earnC+=5;S.streak++;if(S.streak===5){S.air=1;$('bAir').hidden=false;speak('Airstrike ready')}save();hud()}
   return true;
@@ -3396,7 +3399,7 @@ function fxPrewarm(){try{if(!V||V.warm||!R)return;V.warm=1;const g=new T.Group()
   if(HS.mode==='mummy'&&ROS[myId]){const prev=AV[myId];try{const m=mummyAvatar(myId);if(m&&m.g)g.add(m.g)}catch(e){}if(prev)AV[myId]=prev;else delete AV[myId]}
   for(const k of ['bazooka','minigun'])if(GUNS[k])try{g.add(makeGun(k,false).g)}catch(e){}
   g.position.set(0,-500,0);V.scene.add(g);R.compile(V.scene,V.cam);V.scene.remove(g);g.traverse(o=>{if(o.isMesh||o.isPoints)fxDispose(o)})}catch(e){reportErr(e)}}
-function startVirtual(){loadModel();camPause();
+function startVirtual(){loadModel();loadZombieModel();camPause();
   buildArena(S.practice?$('prMap').value:HS.map);fxPrewarm();S.vmode=true;video.hidden=true;$('joy').hidden=false;$('mini').hidden=false;$('compass').hidden=true;$('bJump').hidden=$('bCrouch').hidden=false;applyCtl();
   for(const id in AV){V.scene.remove(AV[id].g);delete AV[id]}ZOMB=[];vSpawn();
   banner((MAPS[V.mapId]||MAPS.yard).n.toUpperCase());
@@ -3438,6 +3441,7 @@ function loadModel(){
       g.scene.traverse(o=>{if(o.isMesh){const m=o.material;if(m.map)m.map.colorSpace=T.SRGBColorSpace}});
       g.scene.updateMatrixWorld(true);let hb=null;g.scene.traverse(o=>{if(o.isBone&&/head$/i.test(o.name))hb=o});MODEL.h=hb?hb.getWorldPosition(new T.Vector3()).y+.2:1.8;if(!(MODEL.h>1&&MODEL.h<3))MODEL.h=1.8;MODEL.g=g;
       for(const id in AV){if(V)V.scene.remove(AV[id].g);delete AV[id]} // rebuild players with the real model
+      if(ZMOD.ready)zRunClip();
       res(g)},undefined,()=>{MODEL.fail=true;res(null)})}catch(e){MODEL.fail=true;res(null)}
   });
   return MODEL.p;
@@ -3669,6 +3673,7 @@ function makeHorrorZombie(z,type){
 }
 // one frame of animation. sp = ground speed in m/s, atk = seconds since the last attack started
 function zAnim(z,dt,sp,atk){
+  if(z.model){zAnimModel(z,dt,sp,atk);return}
   if(!z.horror)return;z.zt+=dt;const t=z.zt,run=z.jt===1,brute=z.jt===2,mv=sp>.15;
   z.ph=(z.ph||0)+dt*(mv?(run?11:brute?3.2:4.2)*Math.min(1.6,.6+sp*.4):1.2);const p=z.ph,s=Math.sin(p),c=Math.cos(p);
   const [l,r]=z.Lg,amp=mv?(run?.95:.5):.04;
@@ -3685,7 +3690,7 @@ function zAnim(z,dt,sp,atk){
   // groans
   if(master&&!z.dead&&V&&S.vmode){z.gt=(z.gt==null?Math.random()*5:z.gt)-dt;if(z.gt<=0){z.gt=4+Math.random()*7;const d=Math.hypot(z.g.position.x-PL.x,z.g.position.z-PL.z);if(d<16)zGroan(1-d/16,brute?.6:run?1.5:1)}}
 }
-function zDie(z,dt){if(!z.horror)return false;z.dead+=dt;const k=Math.min(1,z.dead*2.2);z.g.rotation.x=-k*(Math.PI/2)*.98;z.hips.position.y=.98-k*.5;z.tor.rotation.x=.6*k;z.A.forEach(a=>{a.sp.rotation.x=-1.6*k});
+function zDie(z,dt){if(z.model)return zDieModel(z,dt);if(!z.horror)return false;z.dead+=dt;const k=Math.min(1,z.dead*2.2);z.g.rotation.x=-k*(Math.PI/2)*.98;z.hips.position.y=.98-k*.5;z.tor.rotation.x=.6*k;z.A.forEach(a=>{a.sp.rotation.x=-1.6*k});
   if(!z.pool&&z.dead>.35&&z.g.parent){const sc=z.g.parent,w=z.g.localToWorld(new T.Vector3(0,0,-.7)),pm=ZH.blood.clone(),pool=new T.Mesh(new T.CircleGeometry(.45+Math.random()*.35,16),pm);z.pool=pool;pool.rotation.x=-Math.PI/2;pool.position.set(w.x,z.g.position.y+.02,w.z);sc.add(pool);
     ZH.fx.push({t:0,life:14,upd:f=>{pm.opacity=.85*Math.min(1,(f.life-f.t)/3);pool.scale.setScalar(Math.min(1,.3+f.t*1.5))},end:()=>{sc.remove(pool);pm.dispose()}})}return true}
 function zGroan(vol,pitch){try{const t=actx.currentTime,o=actx.createOscillator(),o2=actx.createOscillator(),lfo=actx.createOscillator(),lg=actx.createGain(),f=actx.createBiquadFilter(),g=actx.createGain();
@@ -3697,6 +3702,53 @@ function zGroan(vol,pitch){try{const t=actx.currentTime,o=actx.createOscillator(
 function zBlood(pt){if(!V||!pt)return;for(let i=0;i<5;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:mumSmokeTex(),color:i?0x7a0808:0xb01010,transparent:true,depthWrite:false,opacity:.9}));sp.position.copy(pt);V.scene.add(sp);
   const v=new T.Vector3((Math.random()-.5)*2.4,Math.random()*1.8,(Math.random()-.5)*2.4),s0=.12+Math.random()*.15;
   ZH.fx.push({t:0,life:.5,upd:(f,dt)=>{v.y-=6*dt;sp.position.addScaledVector(v,dt);const k=f.t/f.life;sp.scale.setScalar(s0*(1+k*2));sp.material.opacity=.9*(1-k)},end:()=>{V.scene.remove(sp);fxDispose(sp)}})}}
+
+// ---- real zombie model ("Zombie Walk Test" by OSCAR CREATIVO, CC-BY-4.0): zombie walk for walkers, the soldier's run retargeted for runners ----
+const ZMOD={p:null,ready:false,scene:null,walk:null,run:null,mats:{}};
+function loadZombieModel(){
+  if(ZMOD.p)return ZMOD.p;
+  ZMOD.p=new Promise(res=>{if(!T||!T.GLTFLoader||!T.SkeletonUtils){res(null);return}
+    try{new T.GLTFLoader().load('models/zombie.glb',g=>{
+      g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;const m=o.material;if(m.map)m.map.colorSpace=T.SRGBColorSpace;m.roughness=Math.max(m.roughness??.8,.75);m.metalness=0}});
+      const walk=g.animations[0];
+      // the walk moves forward by itself (root motion); the game moves zombies, so keep them on the spot
+      for(const t of walk.tracks)if(/Hips.*position/.test(t.name)){const v=t.values,n=v.length/3,z0=v[2],z1=v[v.length-1];for(let i=0;i<n;i++)v[i*3+2]-=(z1-z0)*i/(n-1)}
+      ZMOD.scene=g.scene;ZMOD.walk=walk;ZMOD.ready=true;zRunClip();res(g)},undefined,()=>res(null))}catch(e){res(null)}});
+  return ZMOD.p;
+}
+function zRunClip(){
+  if(ZMOD.run||!ZMOD.ready||!MODEL.g)return ZMOD.run;const src=MODEL.g.animations.find(a=>/run/i.test(a.name));if(!src)return null;
+  const sb={};MODEL.g.scene.traverse(o=>{if(o.isBone)sb[o.name]=o.quaternion.clone()});const tb={},map={};ZMOD.scene.traverse(o=>{if(o.isBone){tb[o.name]=o.quaternion.clone();map[o.name.replace(/_\d+$/,'')]=o.name}});
+  const q=new T.Quaternion(),tr=src.tracks.filter(t=>/quaternion$/.test(t.name)).map(t=>{const [b,p]=t.name.split('.'),nb=map[b];if(!nb||!sb[b])return null;const c=t.clone();c.name=nb+'.'+p;const sR=sb[b].clone().invert(),tR=tb[nb];
+    for(let i=0;i<c.values.length;i+=4){q.fromArray(c.values,i);q.premultiply(sR);q.premultiply(tR);q.toArray(c.values,i)}return c}).filter(Boolean);
+  ZMOD.run=new T.AnimationClip('zrun',src.duration,tr);return ZMOD.run;
+}
+function zModMat(m,type,v){const k=m.uuid+'|'+type+'|'+v;if(ZMOD.mats[k])return ZMOD.mats[k];const c=m.clone();
+  c.color=new T.Color(type===2?0xc8a090:[0xffffff,0xd8e8c8,0xe8d8d0][v]);if(type===1)c.color.multiplyScalar(.9);return ZMOD.mats[k]=c}
+function zombieFromModel(z,type){
+  const m=T.SkeletonUtils.clone(ZMOD.scene),R=Math.random,v=Math.floor(R()*3);
+  const s=(1.8/3.08)*(type===2?1.75:type===1?.97:.92+R()*.14);m.scale.setScalar(s);z.g.add(m);z.zm=m;z.zs=s;
+  // shots hit simple invisible shapes that follow the body (cheaper and more reliable than testing the skinned mesh)
+  const f=s/(1.8/3.08),hm=zMats().shadow,body=new T.Mesh(new T.CapsuleGeometry(.27*f,.75*f,3,8),hm),head=new T.Mesh(new T.SphereGeometry(.16*f,10,8),hm);
+  body.position.set(0,.9*f,.12*f);body.rotation.x=.2;head.position.set(0,1.58*f,.3*f);body.visible=head.visible=false;body.userData.z=head.userData.z=z;head.userData.head=true;z.g.add(body,head);z.hb=head;
+  m.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.material=zModMat(o.material,type,v)}if(o.isBone){const n=o.name.replace(/_\d+$/,'').replace('mixamorig','').toLowerCase();if(['spine1','spine2','head','neck','leftarm','rightarm'].includes(n))(z.zb||(z.zb={}))[n]=o}});
+  const shd=new T.Mesh(new T.CircleGeometry(type===2?.65:.4,20),zMats().shadow);shd.rotation.x=-Math.PI/2;shd.position.y=.012;z.g.add(shd);
+  z.mixer=new T.AnimationMixer(m);const run=type===1&&zRunClip();
+  const a=z.mixer.clipAction(run||ZMOD.walk);a.timeScale=run?1.05:type===1?2.3:type===2?.75:.85+R()*.35;a.time=R()*a.getClip().duration;a.play();z.act=a;
+  const d=()=>new T.Object3D();z.la=d();z.ra=d();z.ll=d();z.rl=d();z.horror=false;z.model=true;z.jt=type|0;z.tilt=(R()-.5)*.5;z.zt=R()*9;
+  return z;
+}
+function zAnimModel(z,dt,sp,atk){
+  z.zt=(z.zt||0)+dt;const mv=sp>.15,run=z.jt===1;z.mixer.update(dt*(mv?Math.min(1.5,.55+sp*(run?.18:.5)):.25));
+  const B=z.zb||{},lunge=atk<.6?Math.sin(Math.min(1,atk/.6)*Math.PI):0;
+  if(run&&B.spine1)B.spine1.rotation.x+=.35;                    // runners lean in hungrily
+  if(lunge&&B.spine2)B.spine2.rotation.x+=lunge*.5;             // bite lunge
+  if(B.head)B.head.rotation.z+=z.tilt*.6+(Math.sin(z.zt*13+z.tilt*9)>.985?.35:0);
+  if(master&&!z.dead&&V&&S.vmode){z.gt=(z.gt==null?Math.random()*5:z.gt)-dt;if(z.gt<=0){z.gt=4+Math.random()*7;const d=Math.hypot(z.g.position.x-PL.x,z.g.position.z-PL.z);if(d<16)zGroan(1-d/16,z.jt===2?.6:run?1.5:1)}}
+}
+function zDieModel(z,dt){z.dead+=dt;const k=Math.min(1,z.dead*1.8);z.g.rotation.x=-k*1.45;z.g.position.y=(z.g.userData.y0??z.g.position.y);if(z.act)z.act.timeScale=Math.max(0,z.act.timeScale-dt*3);if(z.mixer)z.mixer.update(dt*.2);
+  if(!z.pool&&z.dead>.4&&z.g.parent){const sc=z.g.parent,w=z.g.localToWorld(new T.Vector3(0,0,-.8)),pm=zMats().blood.clone(),pool=new T.Mesh(new T.CircleGeometry(.5+Math.random()*.3,16),pm);z.pool=pool;pool.rotation.x=-Math.PI/2;pool.position.set(w.x,z.g.position.y+.02,w.z);sc.add(pool);
+    ZH.fx.push({t:0,life:14,upd:f=>{pm.opacity=.85*Math.min(1,(f.life-f.t)/3);pool.scale.setScalar(Math.min(1,.3+f.t*1.5))},end:()=>{sc.remove(pool);pm.dispose()}})}return true}
 
 // ---- shooting in the arena ----
 function vShot(ix,iy,dmg,melee){
@@ -3893,11 +3945,11 @@ function coopAnim(dt){
     if(c.dead){if(!zDie(c,dt)){c.dead+=dt;c.g.rotation.x=Math.max(-Math.PI/2,-c.dead*3)}continue}
     const mv=Math.hypot(c.tx-p.x,c.tz-p.z);p.x+=(c.tx-p.x)*Math.min(1,dt*9);p.z+=(c.tz-p.z)*Math.min(1,dt*9);
     let d=c.ry-c.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));c.g.rotation.y+=d*Math.min(1,dt*10);
-    c.atkT=(c.atkT??9)+dt;if(c.horror)zAnim(c,dt,mv*9,c.atkT);else{c.ph+=dt*(mv>.02?6:1);if(c.mixer)c.mixer.update(dt*(mv>.02?1:.3));const sw=Math.sin(c.ph);c.ll.rotation.x=sw*.5;c.rl.rotation.x=-sw*.5;c.la.rotation.x+=(-1.35+sw*.15-c.la.rotation.x)*Math.min(1,dt*6);c.ra.rotation.x+=(-1.35-sw*.15-c.ra.rotation.x)*Math.min(1,dt*6)}
+    c.atkT=(c.atkT??9)+dt;if(c.horror||c.model)zAnim(c,dt,mv*9,c.atkT);else{c.ph+=dt*(mv>.02?6:1);if(c.mixer)c.mixer.update(dt*(mv>.02?1:.3));const sw=Math.sin(c.ph);c.ll.rotation.x=sw*.5;c.rl.rotation.x=-sw*.5;c.la.rotation.x+=(-1.35+sw*.15-c.la.rotation.x)*Math.min(1,dt*6);c.ra.rotation.x+=(-1.35-sw*.15-c.ra.rotation.x)*Math.min(1,dt*6)}
   }
 }
 function coopHit(z,h,ix,iy,dmg){
-  const weak=!!(h.object.userData.weak&&z.weak),head=!!h.object.userData.head,d=Math.round(dmg*(head?2:1)*(weak?3:1));if(weak)pop(ix,iy-58,'CRYSTAL x3','#6fd0ff');S.stats.hits++;S.stats.dmg+=d;if(head){S.stats.heads++;track('heads')}
+  const weak=!!(h.object.userData.weak&&z.weak),head=!!h.object.userData.head||!!(h.object.userData.hy&&h.point.y>z.g.position.y+h.object.userData.hy),d=Math.round(dmg*(head?2:1)*(weak?3:1));if(weak)pop(ix,iy-58,'CRYSTAL x3','#6fd0ff');S.stats.hits++;S.stats.dmg+=d;if(head){S.stats.heads++;track('heads')}
   addSparks(ix,iy,true);if(!z.isBoss)zBlood(h.point);pop(ix,iy-30,d,head?'#ffc83d':'#9dff7a');hitMarker(head);sfxHit(head);send({t:'zhit',id:z.cid,dmg:d});
 }
 function hostParty(m,from,me){
