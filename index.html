@@ -259,6 +259,12 @@ button.tile{font-size:12.5px}
 .slot em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 6px;border-radius:4px;background:var(--tc);color:#fff}
 .vs{align-self:center;font-family:"Russo One",sans-serif;font-size:26px;color:#fff;text-shadow:3px 0 rgba(255,61,90,.8),-3px 0 rgba(61,139,255,.8)}
 .rbot{display:flex;align-items:center;gap:14px}
+.offrow{gap:8px}.offrow button{flex:1;padding:10px 8px;font-size:14px}.offtip{font-size:12px;color:var(--dim);margin:6px 0 0;line-height:1.35}
+.offadd{width:auto;padding:8px 16px;font-size:14px;border-radius:999px;background:#2fd5ff;color:#04121c;font-weight:800;flex:none}
+.offrowq{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}.offside{display:flex;flex-direction:column;gap:8px;max-width:34ch}.offside p{margin:0;font-size:13px;line-height:1.45;color:var(--dim)}
+#offHost .offqr{width:min(62vh,280px)}
+.offqr{background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;min-height:120px;color:#000;font-weight:700}.offqr canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+#offGuest .offqr{width:min(56vh,280px)}#offScanV{width:min(80vw,520px);max-height:60vh;border-radius:12px;background:#000}
 #roomHint{flex:1 1 260px;min-width:0;margin:0;font-size:13px;line-height:1.35;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mhelp{width:auto;padding:5px 12px;font-size:12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;flex:none}
 .rbot p{flex:1;font-size:14px}
@@ -521,16 +527,22 @@ body.laying [data-lay] *{pointer-events:none}
     <button id="bHost">Create room</button>
     <div class="or">OR JOIN</div>
     <div class="row"><input id="joinCode" maxlength="4" placeholder="0000" inputmode="numeric"><button id="bJoin" style="width:auto;padding:11px 26px">Join</button></div>
+    <div class="or">NO INTERNET?</div>
+    <div class="row offrow"><button id="bOffHost" class="ghost">Offline room</button><button id="bOffJoin" class="ghost">Join offline</button></div>
+    <p class="offtip">Play over your phone's hotspot (mobile data can be off) or a shared Wi-Fi, no internet needed. Friends link by scanning QR codes.</p>
     <button id="bLobbyBack" class="ghost">Back</button>
     <p class="err" id="lobbyErr"></p>
   </div>
 </section>
 
 <!-- Room: Blue vs Red -->
+<div class="loading" id="offGuest" hidden><h2>Show this to the host</h2><div class="offqr" id="offGQr"></div><p id="offGMsg" style="max-width:40ch;font-size:14px"></p><button class="ghost" style="width:auto" id="offGX">Cancel</button></div>
+<div class="loading" id="offScan" hidden><h2 id="offScanT"></h2><video id="offScanV" playsinline muted></video><button class="ghost" style="width:auto" id="offScanX">Cancel</button></div>
 <section class="screen" id="sRoom" hidden>
+  <div class="loading" id="offHost" hidden><h2>Add a player (offline)</h2><div class="offrowq"><div class="offqr" id="offQr"></div><div class="offside"><p id="offStep"></p><button id="bOffScan">Scan friend's code</button><button class="ghost" id="bOffClose">Done</button></div></div></div>
   <div class="rtop">
     <button id="bRoomLeave" class="ghost">Leave</button>
-    <div class="rcode"><small>ROOM CODE</small><b id="roomCode">----</b></div>
+    <div class="rcode"><small>ROOM CODE</small><b id="roomCode">----</b></div><button id="bOffAdd" class="offadd" hidden>+ Add player</button>
     <p id="roomMsg"></p>
     <div class="rme"><button id="bScan" class="ghost"><i class="sw" id="mySw"></i>Scan face</button><button id="bSwitch" class="ghost">Switch team</button><button id="bRoomInvite" class="ghost">Invite friends</button></div>
   </div>
@@ -1553,7 +1565,7 @@ async function joinRoomCode(){
   });
   peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);$('lobbyErr').textContent='Room not found. Check the code.'}else if(e.type!=='disconnected')$('lobbyErr').textContent='Network problem ('+e.type+'). Retrying…'});
 }
-const GAME_VER='2026.12.38';
+const GAME_VER='2026.12.39';
 // Connection helpers. STUN finds a direct route; TURN relays the game when phones are on different networks (mobile data, other Wi-Fi).
 let ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.relay.metered.ca:80'}];
 async function iceInit(){
@@ -1572,8 +1584,9 @@ async function iceInit(){
 }
 const ICE_P=iceInit();
 function peerOpts(relay){return {config:{iceServers:ICE,iceTransportPolicy:relay?'relay':'all'}}}
-function dropNet(){try{hostConn&&hostConn.close()}catch(e){}for(const id in conns){try{conns[id].close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns={};ROS={};isHost=false;roomStarted=false}
+function dropNet(){try{hostConn&&hostConn.close()}catch(e){}for(const id in conns){try{conns[id].close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns={};ROS={};isHost=false;roomStarted=false;try{OFF.on=false;if(OFF.offer){OFF.offer.pc.close();OFF.offer=null}$('offHost').hidden=true;$('bOffAdd').hidden=true;$('offGuest').hidden=true}catch(e){}}
 $('bRoomLeave').onclick=()=>{dropNet();show('sLobby')};
+$('bOffHost').onclick=()=>offHostStart();$('bOffJoin').onclick=()=>offJoin();$('bOffScan').onclick=()=>offHostScan();$('bOffAdd').onclick=()=>{$('offHost').hidden=false;if(!OFF.offer)offNewOffer()};$('bOffClose').onclick=()=>{$('offHost').hidden=true};$('offGX').onclick=()=>{dropNet();$('offGuest').hidden=true};
 $('bSwitch').onclick=()=>{const t=teamOf(myId);if(t)send({t:'team',team:t==='blue'?'red':'blue'})};
 $('bStart').onclick=hostStart;
 const roomSet=()=>send({t:'room',mode:$('modeSel').value,storm:$('stormT').checked,vr:$('vrT').checked,map:$('mapSel').value});
@@ -2591,7 +2604,7 @@ setInterval(()=>{
   kcCx.strokeStyle='#ff4040';kcCx.lineWidth=2;kcCx.beginPath();kcCx.moveTo(160,80);kcCx.lineTo(160,86);kcCx.moveTo(160,94);kcCx.lineTo(160,100);kcCx.moveTo(150,90);kcCx.lineTo(156,90);kcCx.moveTo(164,90);kcCx.lineTo(170,90);kcCx.stroke();
   kcCv.toBlob(b=>{if(!b)return;b.arrayBuffer().then(a=>{kcRing.push(a);if(kcRing.length>10)kcRing.shift()})},'image/jpeg',.55);
 },300);
-function sendKillcam(vid){if(kcRing.length)send({t:'cam',to:vid,frames:kcRing.slice()})}
+function sendKillcam(vid){if(kcRing.length)send({t:'cam',to:vid,frames:OFF.on?kcRing.slice(-5):kcRing.slice()})}
 function playKillcam(from,frames){
   if(!S.dead||!Array.isArray(frames)||!frames.length)return;let i=0;const img=$('kcImg'),urls=frames.slice(0,12).map(f=>{try{return URL.createObjectURL(new Blob([f],{type:'image/jpeg'}))}catch(e){return ''}}).filter(Boolean);
   if(!urls.length)return;$('kcLbl').textContent='KILL CAM  ·  '+nameOf(from)+'\'s view';$('killcam').hidden=false;clearInterval(kcTimer);
@@ -4114,6 +4127,97 @@ function jdgFlameShot(){
     const v=dir.clone().multiplyScalar(12+Math.random()*4).add(new T.Vector3((Math.random()-.5)*1.6,(Math.random()-.5)*1.2+.4,(Math.random()-.5)*1.6));
     JDG.fx.push({t:0,life:.75,upd:(f,dt)=>{sp.position.addScaledVector(v,dt);const k=f.t/f.life;sp.scale.setScalar(.3+k*2.8);sp.material.opacity=1-k},end:()=>{V.scene.remove(sp);fxDispose(sp)}})}
   if(master&&Math.random()<.5)noise(actx.currentTime,.18,'bandpass',600,1,.35);
+}
+
+/* ================= Offline room: no internet needed. Phones join the host's hotspot (or any shared Wi-Fi) and pair by scanning QR codes ================= */
+// A direct WebRTC data channel wrapped to look like a PeerJS connection, so the rest of the game doesn't care how players are linked.
+const OFF={on:false,pcs:{},offer:null,busy:false,stream:null,scanLoop:0};
+function offConn(pc,dc,peerId){
+  const h={data:[],open:[],close:[]},c={peer:peerId,open:false,pc,dc,
+    on(ev,fn){(h[ev]||(h[ev]=[])).push(fn);if(ev==='open'&&c.open)fn()},
+    send(m){if(dc.readyState==='open')dc.send(JSON.stringify(m,offRep))},
+    close(){try{dc.close()}catch(e){}try{pc.close()}catch(e){}}};
+  const fire=(ev,a)=>(h[ev]||[]).slice().forEach(f=>{try{f(a)}catch(e){reportErr(e)}});
+  dc.onopen=()=>{c.open=true;fire('open')};let closed=false;const shut=()=>{if(closed)return;closed=true;c.open=false;fire('close')};
+  dc.onclose=shut;pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))shut()};
+  dc.onmessage=e=>{let m;try{m=JSON.parse(e.data,offRev)}catch(x){return}fire('data',m)};
+  if(dc.readyState==='open')setTimeout(()=>{c.open=true;fire('open')},0);
+  return c;
+}
+// killcam frames are binary: carry them as text over the data channel
+const offRep=(k,v)=>{if(v instanceof ArrayBuffer){const u=new Uint8Array(v);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return {__ab:btoa(s)}}return v};
+const offRev=(k,v)=>v&&typeof v==='object'&&typeof v.__ab==='string'&&Object.keys(v).length===1?Uint8Array.from(atob(v.__ab),c=>c.charCodeAt(0)).buffer:v;
+const offPC=()=>new RTCPeerConnection({iceServers:[]});
+function offGathered(pc,ms=4000){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,ms);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+// The QR carries only what a local link needs (about 150 characters), and the full connection details are rebuilt on the other phone.
+async function offPack(id,sdp){
+  const L=sdp.split(/\r?\n/),g=k=>(L.find(l=>l.startsWith(k))||'').slice(k.length).trim();
+  const fp=g('a=fingerprint:sha-256 ').split(':').map(h=>parseInt(h,16)),fpb=btoa(String.fromCharCode(...fp)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const cands=L.filter(l=>/^a=candidate:/.test(l)&&/ udp /i.test(l)&&/ typ host/.test(l)).map(l=>{const f=l.split(' ');return f[4]+','+f[5]}).slice(0,4);
+  const st={actpass:'x',active:'a',passive:'p'}[g('a=setup:')]||'x';
+  return ['LTOFF2',id,st,g('a=ice-ufrag:'),g('a=ice-pwd:'),fpb,cands.join(';')].join('|');
+}
+async function offUnpack(txt){
+  const f=String(txt||'').trim().split('|');if(f.length!==7||f[0]!=='LTOFF2'||!/^[A-Za-z0-9_-]{3,40}$/.test(f[1])||!/^[xap]$/.test(f[2])||!/^[A-Za-z0-9+/]{4,256}$/.test(f[3])||!/^[A-Za-z0-9+/]{22,256}$/.test(f[4])||!/^[A-Za-z0-9_-]{43}$/.test(f[5]))return null;
+  const fp=[...atob(f[5].replace(/-/g,'+').replace(/_/g,'/')+'=')].map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join(':');
+  const cs=f[6].split(';').filter(Boolean).slice(0,4).filter(c=>/^[A-Za-z0-9.:-]{3,80},\d{1,5}$/.test(c));
+  const sdp=['v=0','o=- '+(Date.now()%1e12)+' 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','a=msid-semantic: WMS','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',
+    ...cs.map((c,i)=>{const [a,p]=c.split(',');return 'a=candidate:'+(i+1)+' 1 udp '+(2113937151-i)+' '+a+' '+p+' typ host generation 0'}),
+    'a=ice-ufrag:'+f[3],'a=ice-pwd:'+f[4],'a=fingerprint:sha-256 '+fp,'a=setup:'+({x:'actpass',a:'active',p:'passive'}[f[2]]),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n');
+  return {id:f[1],sdp};
+}
+async function offQrLib(){if(window.qrcode)return;await loadScript('lib/qrcode.js')}
+async function offShowQr(el,text){await offQrLib();const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),c=document.createElement('canvas'),k=Math.max(3,Math.floor(300/(n+8)));
+  c.width=c.height=(n+8)*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let cc=0;cc<n;cc++)if(q.isDark(r,cc))x.fillRect((cc+4)*k,(r+4)*k,k,k);
+  el.textContent='';el.dataset.txt=text;el.dataset.mods=n;el.append(c)}
+// ---- camera scanner (also asks for camera, which lets phones on a hotspot see each other's real address) ----
+async function offScan(title){
+  if(OFF.scanOverride)return OFF.scanOverride(title);
+  await qrInit();if(!qrLib){try{await loadScript('lib/jsQR.js');qrTried=false;await qrInit()}catch(e){}}
+  if(!qrLib){toast('This phone can\'t read QR codes');return null}
+  const box=$('offScan');$('offScanT').textContent=title;box.hidden=false;const v=$('offScanV');
+  try{OFF.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=OFF.stream;await v.play()}catch(e){box.hidden=true;toast('Camera needed to scan the code');return null}
+  const cv=document.createElement('canvas');let done=null;const loop=++OFF.scanLoop;
+  return new Promise(res=>{
+    $('offScanX').onclick=()=>{done=null;fin()};
+    const fin=()=>{OFF.scanLoop++;box.hidden=true;try{OFF.stream.getTracks().forEach(t=>t.stop())}catch(e){}OFF.stream=null;v.srcObject=null;res(done)};
+    const tick=async()=>{if(loop!==OFF.scanLoop)return;if(v.videoWidth){const s=Math.min(1,900/v.videoWidth);cv.width=v.videoWidth*s;cv.height=v.videoHeight*s;cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);
+        try{const r=await qrLib(cv);const hit=r.find(q=>/^LTOFF2\|/.test(q.text));if(hit){done=hit.text;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}fin();return}}catch(e){}}
+      setTimeout(tick,180)};tick()})}
+// ---- host ----
+async function offHostStart(){
+  dropNet();OFF.on=true;isHost=true;ROS={};roomStarted=false;myId='h'+Math.random().toString(36).slice(2,8);
+  $('roomCode').textContent='OFFLINE';$('roomMsg').textContent='';renderRoom();show('sRoom');
+  hostRecv({t:'join',name:P.name,lvl:lvlOf(P.xp),rk:rankIdx(P.rp),sig:MY.sig,col:MY.col,fid:myFid(),face:MY.face||''},myId);
+  $('bOffAdd').hidden=false;$('offHost').hidden=false;offNewOffer();
+}
+async function offNewOffer(){
+  if(!OFF.on||!isHost)return;if(Object.keys(conns).length>=TEAM_MAX*2-1){$('offQr').textContent='Room full';return}
+  const pc=offPC(),dc=pc.createDataChannel('lt',{ordered:true});OFF.offer={pc,dc};$('offQr').textContent='Making code…';$('offStep').textContent='';
+  await pc.setLocalDescription(await pc.createOffer());await offGathered(pc);
+  if(OFF.offer?.pc!==pc)return;const txt=await offPack(myId,pc.localDescription.sdp);await offShowQr($('offQr'),txt);
+  $('offStep').textContent='1. Friends connect to your hotspot (or the same Wi-Fi).\n2. A friend taps Join offline and scans this code.\n3. Tap Scan friend\'s code and scan the code on their screen.\nRepeat for each friend.';$('offStep').style.whiteSpace='pre-line';
+}
+async function offHostScan(){
+  const o=OFF.offer;if(!o)return;const txt=await offScan('Scan your friend\'s reply code');if(!txt)return;const a=await offUnpack(txt);if(!a){toast('That isn\'t a Light Tag reply code');return}
+  if(conns[a.id]||ROS[a.id]){toast('That player is already in');return}
+  try{await o.pc.setRemoteDescription({type:'answer',sdp:a.sdp})}catch(e){toast('That code belongs to another invite. Ask them to scan your newest code.');return}
+  const c=offConn(o.pc,o.dc,a.id);hostWire(c);OFF.offer=null;$('offQr').textContent='Connecting…';
+  const t=setTimeout(()=>{if(!c.open){toast('Couldn\'t link. Are you both on the same hotspot or Wi-Fi?');c.close();offNewOffer()}},12000);
+  c.on('open',()=>{clearTimeout(t);toast('Player linked!');$('offHost').hidden=true;offNewOffer()});
+}
+// ---- guest ----
+async function offJoin(){
+  const txt=await offScan('Scan the host\'s room code');if(!txt)return;const o=await offUnpack(txt);if(!o){toast('That isn\'t a Light Tag room code');return}
+  dropNet();OFF.on=true;isHost=false;ROS={};myId='g'+Math.random().toString(36).slice(2,8);
+  const pc=offPC();let dcRes;const dcP=new Promise(r=>dcRes=r);pc.ondatachannel=e=>dcRes(e.channel);
+  await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await offGathered(pc);
+  const txt2=await offPack(myId,pc.localDescription.sdp);$('offGuest').hidden=false;await offShowQr($('offGQr'),txt2);$('offGMsg').textContent='Show this to the host. They tap "Scan friend\'s code".';
+  const t=setTimeout(()=>{if(!(hostConn&&hostConn.open)){$('offGMsg').textContent='Still waiting… Make sure you joined the host\'s hotspot or the same Wi-Fi, and the host scanned this code.'}},20000);
+  const dc=await dcP;const c=offConn(pc,dc,o.id);hostConn=c;
+  c.on('open',()=>{clearTimeout(t);$('offGuest').hidden=true;$('roomCode').textContent='OFFLINE';$('lobbyErr').textContent='';c.send({t:'join',name:P.name,lvl:lvlOf(P.xp),rk:rankIdx(P.rp),sig:MY.sig,col:MY.col,fid:myFid(),ver:GAME_VER,face:MY.face||''});renderRoom();show('sRoom')});
+  c.on('data',clientRecv);
+  c.on('close',()=>{if(S.on&&!S.practice&&!S.ended)endMatch('HOST LEFT','The room closed.',false);else if(!$('sRoom').hidden){$('lobbyErr').textContent='The host closed the room.';show('sLobby')}hostConn=null});
 }
 
 /* ================= Friends: add by code, see who's online, invite to your room ================= */

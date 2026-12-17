@@ -1,7 +1,7 @@
 // Light Tag service worker: keeps the big AI models and 3D engine on the phone so the game starts fast.
-const CACHE='lighttag-v22';
+const CACHE='lighttag-v23';
 const BIG=['cdn.jsdelivr.net','unpkg.com','storage.googleapis.com','fonts.googleapis.com','fonts.gstatic.com'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png']).catch(()=>{})))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./lib/qrcode.js','./lib/jsQR.js']).catch(()=>{})))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
